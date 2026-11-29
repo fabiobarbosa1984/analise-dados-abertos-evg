@@ -3,6 +3,16 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-11-29
+
+### Adicionado
+- Página **Pontos de atenção** (`bi/atencao.py`): 22 verificações automáticas, sendo 12 de qualidade dos dados
+  (atualização, dias sem registro, campos vazios, datas incoerentes, cursos com mais de um conteudista ou nome,
+  grafias de conteudista, colisões de códigos anonimizados, inscrições repetidas, horário ausente, carga horária,
+  catálogo) e 10 de oportunidades (conclusão baixa em cursos procurados, equidade, estados e municípios com baixa
+  penetração, quedas de cursos e conteudistas, retenção, avaliação, catálogo ocioso, concentração), com
+  prioridade, impacto, recomendação, dados para download e relatório em texto.
+
 ## [1.1.0] - 2026-11-29
 
 ### Adicionado

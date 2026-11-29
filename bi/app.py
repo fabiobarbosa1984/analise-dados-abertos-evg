@@ -28,6 +28,8 @@ paginas = {
                 help="Demografia dos alunos, comparação com o Censo 2022, conclusão por grupo e fidelização."),
         st.Page("app_pages/geografia.py", title="Geografia e alcance", icon=":material/map:",
                 help="Mapas por UF e município, matrículas por habitante e alcance em regiões menos desenvolvidas."),
+        st.Page("app_pages/atencao.py", title="Pontos de atenção", icon=":material/report:",
+                help="Problemas de qualidade da base e oportunidades de melhoria detectados automaticamente."),
         st.Page("app_pages/campanhas.py", title="Efeito de campanhas", icon=":material/campaign:",
                 help="Mede se uma campanha aumentou as inscrições, comparando com o esperado e com janelas comuns."),
     ],

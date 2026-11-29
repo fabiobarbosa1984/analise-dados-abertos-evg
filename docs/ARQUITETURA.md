@@ -53,6 +53,7 @@ flowchart LR
 | `bi/explicacoes.py` | Textos do botão "Como ler" de cada gráfico |
 | `bi/app.py` | Entrada do painel: tema, logo, navegação e filtros globais |
 | `bi/app_pages/*.py` | Uma página por arquivo |
+| `bi/atencao.py` | Verificações da página Pontos de atenção (uma função por ponto, resultado padronizado) |
 | `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) |
 | `tests/` | Testes automatizados com dados sintéticos |
 

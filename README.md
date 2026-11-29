@@ -23,6 +23,7 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 | **Conteudistas** | Ranking dos parceiros (volume, YoY, MoM, alcance, perfil), volume × crescimento, concentração ao longo dos anos, perfil do público e penetração regional por parceiro, detalhe de cada conteudista |
 | **Perfil do público** | Pirâmide etária, cor/raça × Censo 2022, conclusão por grupo (equidade), servidores, deficiência, fidelização |
 | **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, oportunidades por município |
+| **Pontos de atenção** | Verificações automáticas: problemas de qualidade da base (dias sem registro, campos vazios, datas incoerentes, cadastros divergentes, colisões de códigos) e oportunidades (conclusão baixa, equidade, estados e municípios com baixa penetração, quedas, retenção), com prioridade, recomendação e relatório para e-mail |
 | **Efeito de campanhas** | Linha de base por dia da semana, teste placebo e participação no total |
 | **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura; fontes, histórico de cargas, qualidade e dias anômalos |
 

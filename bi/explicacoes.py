@@ -406,3 +406,29 @@ segundo maior valor para não esconder as diferenças.
 a variação frente ao período anterior e a taxa de conclusão (concluídas ÷ encerradas).
 """,
 })
+
+# ---------------------------------------------------------------------- pontos de atenção
+TEXTOS.update({
+    "pa_intro": """
+**O que mostra:** verificações automáticas que rodam a cada atualização da base e apontam o que merece atenção.
+
+- **Qualidade dos dados**: problemas do arquivo de dados abertos (duplicidades, campos vazios, datas incoerentes,
+  cadastros divergentes, dias sem registro). Olham a **base inteira**, sem os filtros da barra lateral.
+- **Oportunidades de melhoria**: resultados que podem melhorar (conclusão, quedas de procura, equidade, alcance
+  territorial, retenção, avaliação). Usam o **período e os filtros** escolhidos, salvo indicação no texto.
+
+**Prioridade:** *alta* = impacto relevante em indicadores centrais ou em muitos alunos; *média* = merece ação, com
+impacto localizado; *informativo* = limitação conhecida, para ler os números com o cuidado certo.
+
+Cada ponto traz os números, por que importa, o que fazer e os dados de apoio para download. As regras e os limites
+de cada verificação estão em docs/METODOLOGIA.md (seção "Pontos de atenção"). O botão **Relatório (texto)** gera
+um resumo pronto para e-mail.
+""",
+    "pa_completude": """
+**O que mostra:** a fração das matrículas dos últimos 12 meses sem cada informação.
+
+**Como ler:** indicadores como % de pretos e pardos, penetração territorial e esfera são calculados só sobre quem
+informou. Campos com muitos vazios podem enviesar esses números se quem não informa tiver perfil diferente. Na
+tabela de apoio, a evolução por ano mostra se o preenchimento está melhorando.
+""",
+})

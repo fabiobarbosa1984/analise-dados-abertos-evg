@@ -85,6 +85,35 @@ demais filtros valem):
 - Ordenações por taxa ou variação exigem ao menos 500 matrículas no período; o gráfico volume × crescimento
   exige ao menos 100 matrículas no mesmo período do ano anterior.
 
+## Pontos de atenção
+
+Verificações automáticas em `bi/atencao.py` (uma função por ponto). **Qualidade dos dados** olha a base inteira,
+sem filtros; **oportunidades** usam o período e os filtros da barra lateral, salvo indicação.
+
+| Verificação | Regra | Prioridade |
+|---|---|---|
+| Atualização da base | arquivo com mais de 2 dias, ou carga com menos linhas que a anterior | alta |
+| Dias sem registro | dia com < 15% da média dos 4 mesmos dias da semana anteriores (média ≥ 200), últimos ~2 anos | média se houver nos últimos 90 dias |
+| Campos não informados | % de matrículas dos últimos 12 meses sem cor/raça, UF, município IBGE, idade (14–100), sexo, deficiência, esfera | média se cor/raça ≥ 15% ou UF ≥ 10% |
+| Datas incoerentes | matrícula fora da janela de inscrição da turma, turma ou inscrição invertida, concluída antes da matrícula, data futura | média se > 5% das matrículas recentes antes da abertura |
+| Cursos com mais de um conteudista | mesmo código de curso com conteudistas diferentes | média |
+| Conteudistas com grafias diferentes | semelhança de Jaccard entre palavras (sem acentos e preposições) ≥ 0,6, ou palavras de um contidas nas do outro | média |
+| Códigos repetidos | códigos de matrícula repetidos, comparados às colisões esperadas por acaso (n² ÷ 2·16^d); pessoas com sexo ou cor/raça divergentes | informativo |
+| Inscrições repetidas | mesma pessoa, curso e dia | informativo |
+| Horário ausente | anos com > 50% das matrículas às 00:00:00 | informativo |
+| Cursos com mais de um nome; carga horária ausente; fora do catálogo | contagens diretas | informativo |
+| Conclusão baixa | cursos com ≥ 100 matrículas encerradas, no quartil superior de volume (e ≥ 200) e no inferior de conclusão; ganho = conclusões a mais se chegassem à média | alta se ≥ 3 cursos |
+| Equidade | conclusão de mulheres − homens e de pretos/pardos − brancos ≤ −3 p.p. | alta se ≤ −5 p.p. |
+| Estados com baixa penetração | alunos por 100 mil hab. < 70% da média nacional | alta se ≥ 3 UFs |
+| Municípios grandes | ≥ 50 mil hab. e penetração < 50% da média da UF; potencial = alunos a mais na média da UF | média |
+| Quedas | cursos com ≥ 500 matrículas no ano anterior e YoY ≤ −30%; conteudistas com ≥ 2 mil e YoY ≤ −20% | média |
+| Retenção | novos alunos de 12 a 24 meses atrás que fizeram um 2º curso em até 12 meses (toda a plataforma) | média se < 35%; ok se ≥ 50% |
+| Avaliação | cursos com ≥ 50 avaliações e nota < min(4,5; mediana − 0,3) | média se > 5 mil matrículas |
+| Catálogo com pouca procura | cursos do catálogo com menos de max(10, dias do período ÷ 10) matrículas (só sem filtros) | informativo |
+| Concentração | 10 maiores cursos com ≥ 35% das matrículas | informativo |
+
+Uma verificação que falhe não derruba a página: ela aparece em "Verificações que não puderam ser executadas".
+
 ## Tendências e destaques
 
 Para cada item (curso, temática, conteudista ou UF):
