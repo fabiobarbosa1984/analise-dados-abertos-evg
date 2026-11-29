@@ -191,16 +191,6 @@ ao menos procurado. A linha tracejada marca 80%.
 
 **Como ler:** quanto mais rápido a curva sobe, mais a procura depende de poucos cursos (risco de concentração).
 """,
-    "cr_hist": "**O que mostra:** matrículas mensais do curso em toda a história; os meses do período selecionado ficam destacados.",
-    "cr_faixa_etaria": "**O que mostra:** distribuição por faixa etária das matrículas do curso no período (percentual do total do curso).",
-    "cr_regiao": "**O que mostra:** distribuição das matrículas do curso por região de residência do aluno.",
-    "cr_vinculo": "**O que mostra:** proporção de matrículas de **servidores públicos** (instituição, poder ou esfera informados) e de pessoas sem vínculo informado.",
-    "cr_co": """
-**O que mostra:** outros cursos feitos pelas **mesmas pessoas** (em qualquer época) e o % dos alunos deste
-curso que também os fizeram.
-
-**Uso típico:** desenhar trilhas formativas e divulgação cruzada ("quem fez X também se interessa por Y").
-""",
     "cr_eixos": """
 **O que mostra:** matrículas do período por eixo temático do catálogo e a variação frente ao período anterior.
 Um curso com vários eixos conta em cada um deles.
@@ -333,7 +323,7 @@ ou **MoM** (vs o mês imediatamente anterior). Barras teal são altas; laranja, 
 sinal são normais (sazonalidade); procure padrões que se repetem ou desvios fora do comum. O mês corrente, ainda
 incompleto, não aparece.
 """
-for _p in ("vg", "sx", "ct"):
+for _p in ("vg", "sx", "ct", "cu"):
     TEXTOS[f"{_p}_cmp_tab"] = _CMP_TAB
     TEXTOS[f"{_p}_cmp_mensal"] = _CMP_MENSAL
 
@@ -432,3 +422,126 @@ informou. Campos com muitos vazios podem enviesar esses números se quem não in
 tabela de apoio, a evolução por ano mostra se o preenchimento está melhorando.
 """,
 })
+
+# ---------------------------------------------------------------------- análise de curso
+_DIST = """
+**O que mostra:** como as matrículas do curso no período se distribuem entre os grupos (barras), comparadas à
+distribuição de toda a plataforma no mesmo período e com os mesmos filtros (traço escuro).
+
+**Como ler:** barra além do traço = o grupo está **mais presente** neste curso do que na média da Escola; barra
+aquém = menos presente. Os percentuais são sobre as matrículas que têm a informação (quem não informou fica de
+fora). Esfera vale só para servidores públicos.
+"""
+TEXTOS.update({
+    "cu_evolucao": """
+**O que mostra:** as matrículas do curso em toda a história, por mês, trimestre ou ano. As barras teal são o
+período escolhido na barra lateral; as cinza, o restante. Faixas lilases marcam as campanhas cadastradas.
+
+**Como ler:** mostra o ciclo de vida do curso: lançamento, crescimento, estabilidade ou declínio. Quedas bruscas
+costumam coincidir com turma encerrada ou curso fora do ar (veja as turmas no fim da página).
+""",
+    "cu_conclusao": f"""
+**O que mostra:** a taxa de conclusão das matrículas feitas em cada mês (ou trimestre/ano), deste curso (teal) e da
+plataforma (cinza tracejado), com os mesmos filtros de perfil e território.
+
+**Como ler:** {_CONCLUSAO} Por isso a curva costuma cair no fim. Compare com a plataforma para separar o que é do
+curso do que é geral. Só aparecem meses com pelo menos 20 matrículas encerradas.
+""",
+    "cu_anual": """
+**O que mostra:** matrículas, variação frente ao ano anterior, % de novos alunos (1º curso na Escola), concluídas e
+taxa de conclusão por ano. O ano corrente é parcial (até o último dia da base).
+""",
+    "cu_diario": """
+**O que mostra:** as matrículas do curso a cada dia do período (linha cinza) e a média móvel de 7 dias (teal),
+que tira o efeito do dia da semana. Os pontos laranja são os 5 dias de maior procura. Em períodos com mais de 400
+dias, a série é semanal. Faixas lilases são campanhas cadastradas.
+
+**Como ler:** picos isolados costumam vir de divulgação (e-mail, rede social, indicação de um órgão); degraus
+duradouros, de mudanças de oferta (turma nova, curso exigido por algum programa).
+""",
+    "cu_sazonal": """
+**O que mostra:** o **índice de sazonalidade**: em cada ano completo (janeiro a dezembro), as matrículas do mês
+divididas pela média mensal do ano, × 100. A barra é a média entre os anos; o traço fino vai do menor ao maior
+valor observado.
+
+**Como ler:** 100 = mês típico. 140 = em geral, 40% acima de um mês típico; 70 = 30% abaixo. Traços longos mostram
+que o padrão varia muito de um ano para o outro. Útil para programar divulgação e abertura de turmas.
+""",
+    "cu_horario": """
+**O que mostra:** quantas matrículas do curso foram feitas em cada combinação de dia da semana e hora, no período.
+Matrículas sem horário registrado (00:00:00, comuns até 2018) ficam de fora.
+
+**Uso típico:** escolher o melhor dia e horário para enviar e-mails, publicar e lançar turmas.
+""",
+    "cu_picos": """
+**O que mostra:** os 10 dias com mais matrículas na história do curso. **Vezes o normal** = matrículas do dia ÷
+média diária das 4 semanas anteriores (dias sem matrícula contam como zero). A última coluna indica se havia
+campanha cadastrada no dia (arquivo campanhas.csv).
+
+**Como ler:** um pico de 10× o normal raramente é acaso: procure o que aconteceu naquela data (divulgação, prazo de
+algum programa, notícia). Se não houver campanha cadastrada, vale registrar para medir na página de campanhas.
+""",
+    "cu_perfil": f"""
+**O que mostra:** indicadores do público do curso no período (círculo teal) e da plataforma inteira no mesmo período
+e filtros (círculo cinza). Entre parênteses, a diferença em pontos percentuais.
+
+- Percentuais de perfil são sobre quem informou o atributo (ex.: mulheres sobre quem informou sexo).
+- *Moram fora das capitais* considera o município de residência; *Municípios até 100 mil hab.* usa o porte do IBGE.
+- {_CONCLUSAO}
+""",
+    "cu_situacao": """
+**O que mostra:** a situação das matrículas feitas no período: concluída, desistente, reprovada, trancada ou em
+andamento (barras), comparada à plataforma (traço).
+
+**Como ler:** desistência bem acima da média merece olhar o conteúdo, a carga horária e o prazo. Muitas matrículas
+em andamento é normal em períodos recentes.
+""",
+    "cu_conc_grupos": """
+**O que mostra:** a taxa de conclusão do curso em cada grupo de alunos (sexo, cor/raça, faixa etária, região), com
+a média do curso tracejada. Teal: acima da média; laranja: abaixo. No tooltip, o mesmo grupo na plataforma.
+
+**Como ler:** diferenças grandes indicam barreiras para certos públicos (linguagem, acessibilidade, tempo
+disponível). Só entram grupos com pelo menos 30 matrículas encerradas no período.
+""",
+    "cu_mapa": f"""
+**O que mostra:** a penetração do curso em cada UF no período. {_ALCANCE}
+
+**Como ler:** UFs mais claras são oportunidades de divulgação regional (parcerias com escolas de governo locais,
+por exemplo). Quando uma UF tem valor muito acima das demais, a escala é limitada para não apagar as diferenças.
+""",
+    "cu_municipios": f"""
+**O que mostra:** todos os municípios com alunos do curso no período, com a população do IBGE e os alunos por 100
+mil habitantes. {_ALCANCE} Em municípios pequenos, poucos alunos já dão valores altos.
+""",
+    "cu_antes": """
+**O que mostra:** os cursos mais feitos pelos alunos **antes** da primeira matrícula neles neste curso, e o % dos
+alunos deste curso que fizeram cada um. Toda a história, sem filtros.
+
+**Uso típico:** entender de onde vêm os alunos: que cursos funcionam como porta de entrada para este.
+""",
+    "cu_depois": """
+**O que mostra:** os cursos mais feitos pelos alunos **depois** da primeira matrícula neles neste curso. Toda a
+história, sem filtros. Alunos recentes ainda tiveram pouco tempo para fazer outros cursos.
+
+**Uso típico:** desenhar trilhas formativas e recomendar o "próximo curso" ao fim deste.
+""",
+    "dq_top10": """
+**O que mostra:** as matrículas por mês dos 10 cursos com mais matrículas no horizonte escolhido, um quadro por
+curso, na ordem do ranking. Em escala comum, as linhas cinza ao fundo são os outros nove cursos, para comparar
+volume e momento.
+
+**Como ler:** em escala **comum**, compare volumes: quem domina e quando. Em escala **por curso**, cada quadro tem
+o próprio eixo e o que importa é o formato: picos, sazonalidade, tendência de alta ou queda. O horizonte termina
+no último mês fechado (o mês corrente, incompleto, fica de fora). Os filtros da barra lateral valem, exceto o
+período.
+""",
+    "dq_top10_calor": """
+**O que mostra:** as matrículas mensais dos 10 cursos mais procurados no horizonte, uma linha por curso: quanto mais
+escuro, mais matrículas no mês.
+
+**Como ler:** em escala **comum**, a cor compara volumes entre cursos; em escala **por curso**, cada linha mostra o
+mês como % do maior mês daquele curso, revelando quando cada um teve seus picos, mesmo os menores.
+""",
+})
+for _d in ("faixa_etaria", "raca", "regiao", "esfera", "porte_municipio", "sexo"):
+    TEXTOS[f"cu_dist_{_d}"] = _DIST

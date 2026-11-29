@@ -54,6 +54,7 @@ flowchart LR
 | `bi/app.py` | Entrada do painel: tema, logo, navegação e filtros globais |
 | `bi/app_pages/*.py` | Uma página por arquivo |
 | `bi/atencao.py` | Verificações da página Pontos de atenção (uma função por ponto, resultado padronizado) |
+| `bi/analise_curso.py` | Cálculos puros da Análise de curso e do gráfico dos 10 maiores (sazonalidade, picos, extremos, séries) |
 | `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) |
 | `tests/` | Testes automatizados com dados sintéticos |
 

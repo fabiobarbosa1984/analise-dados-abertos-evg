@@ -18,8 +18,9 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 |---|---|
 | **Sumário executivo** | Resultados com comparação dupla (período anterior e ano anterior), YoY e MoM, destaques escritos automaticamente, quadro comparativo exportável, top cursos e eixos, penetração territorial (UF, capitais × interior, renda do município), gênero e raça/cor |
 | **Visão geral** | KPIs com minigráficos, comparações YoY e MoM, evolução comparada ao ano anterior, novos × recorrentes, horários de inscrição |
-| **Tendências e destaques** | Itens acima/abaixo da média histórica com teste estatístico, mapa de momento, quem subiu/caiu no ranking, alertas |
-| **Ranking de cursos** | Ranking completo com YoY e MoM, concentração (Pareto), catálogo (eixos, ano de lançamento, avaliação × conclusão, cursos sem procura) e ficha de cada curso, com "quem faz este curso também faz" |
+| **Tendências e destaques** | Itens acima/abaixo da média histórica com teste estatístico, mapa de momento, os 10 cursos mais procurados ao longo do tempo (pequenos múltiplos ou mapa de calor), quem subiu/caiu no ranking, alertas |
+| **Ranking de cursos** | Ranking completo com YoY e MoM, concentração (Pareto), catálogo (eixos, ano de lançamento, avaliação × conclusão, cursos sem procura) e atalho para a análise de cada curso |
+| **Análise de curso** | Tudo sobre um curso: ficha (lançamento, catálogo, inscrições), posição no ranking, YoY e MoM, evolução de matrículas e conclusão desde o lançamento, meses e dias de maior e menor procura, sazonalidade, horários, público e conclusão por grupo comparados à plataforma, mapa por UF, cursos feitos antes e depois, turmas |
 | **Conteudistas** | Ranking dos parceiros (volume, YoY, MoM, alcance, perfil), volume × crescimento, concentração ao longo dos anos, perfil do público e penetração regional por parceiro, detalhe de cada conteudista |
 | **Perfil do público** | Pirâmide etária, cor/raça × Censo 2022, conclusão por grupo (equidade), servidores, deficiência, fidelização |
 | **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, oportunidades por município |

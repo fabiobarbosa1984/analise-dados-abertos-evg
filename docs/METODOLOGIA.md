@@ -128,6 +128,31 @@ Para cada item (curso, temática, conteudista ou UF):
 6. **Novos**: itens com menos de 4 semanas de histórico. **Sem matrículas na janela**: itens com procura
    regular (média semanal acima do mínimo) e zero matrículas na janela (só para janelas de 14 dias ou mais).
 
+### Os 10 cursos mais procurados ao longo do tempo
+
+Os 10 cursos com mais matrículas no horizonte escolhido (12, 24 ou 36 meses, ou toda a história), que termina no
+último mês fechado até a data de referência; o mês corrente, incompleto, fica de fora. Os filtros da barra lateral
+valem, exceto o período. Na escala "por curso", o mapa de calor mostra cada mês como % do maior mês do curso.
+
+## Análise de curso
+
+Os filtros de curso, temática, conteudista e eixo só restringem a lista de cursos; os de perfil e território valem
+para os números. Cálculos em `bi/analise_curso.py`.
+
+| Indicador | Regra |
+|---|---|
+| Lançamento | data do catálogo oficial; sem ela, a 1ª matrícula na base |
+| Posição no ranking | entre os cursos com matrícula no período (com os filtros de perfil e território) |
+| Meses de maior e menor procura | meses completos desde o lançamento: sem o mês da 1ª matrícula e sem o mês corrente; meses sem matrícula contam como zero; empate fica com o mais recente |
+| Dia recorde e picos | dias com mais matrículas; "vezes o normal" = dia ÷ média diária das 4 semanas anteriores (dias sem matrícula = 0) |
+| Picos do gráfico diário | os 5 maiores, separados por pelo menos 1/15 do período (um evento de vários dias conta uma vez) |
+| Maior intervalo sem matrículas | maior sequência de dias sem matrícula entre a 1ª matrícula e o último dia da base |
+| Sazonalidade | só anos completos (jan–dez): mês ÷ média mensal do ano × 100; média entre os anos (100 = mês típico) |
+| Dias e horários | matrículas com horário 00:00:00 ficam de fora (sem hora registrada, comum até 2018) |
+| Perfil e distribuições | matrículas do período; curso × plataforma com os mesmos filtros; percentuais sobre quem informou |
+| Conclusão por grupo | grupos com ao menos 30 matrículas encerradas no período |
+| Trajetória | toda a história, sem filtros, a partir da 1ª matrícula da pessoa no curso; "outro curso em até 12 meses" só para quem começou há mais de 12 meses |
+
 ## Efeito de campanhas
 
 1. **Esperado sem campanha**: para cada dia da campanha, a média do **mesmo dia da semana** nas *k*

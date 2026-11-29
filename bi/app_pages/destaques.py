@@ -1,4 +1,5 @@
-"""Quem está acima/abaixo da média histórica, novos cursos, alertas e quem subiu no ranking."""
+"""Quem está acima/abaixo da média histórica, os 10 cursos mais procurados ao longo do tempo, novos cursos,
+alertas e quem subiu no ranking."""
 import datetime as dt
 
 import altair as alt
@@ -6,6 +7,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import analise_curso as ac
 import nucleo as nc
 
 f = nc.filtros()
@@ -193,6 +195,84 @@ with st.container(border=True):
         x=eixo_x, y=eixo_y, text="rotulo:N")
     nc.grafico(zero + pontos + nomes_esq + nomes_dir, f"Volume e variação da procura por {dim.lower()}, com destaques",
                altura=420, key="dq_momento")
+
+# ----------------------------------------------------------------------------- 10 maiores ao longo do tempo
+with st.container(border=True):
+    st.subheader(":material/stacked_line_chart: Os 10 cursos mais procurados ao longo do tempo")
+    c = st.columns([1.7, 1.1, 1.1], vertical_alignment="bottom")
+    horizonte = c[0].segmented_control("Horizonte", ["12 meses", "24 meses", "36 meses", "Toda a história"],
+                                       default="24 meses", key="dq_top_horizonte", required=True,
+                                       help="Os 10 cursos são os de mais matrículas neste horizonte, que termina no "
+                                            "último mês fechado até a data de referência.")
+    visao = c[1].segmented_control("Visão", ["Linhas", "Mapa de calor"], default="Linhas", key="dq_top_visao",
+                                   required=True)
+    escala = c[2].segmented_control("Escala", ["Comum", "Por curso"], default="Comum", key="dq_top_escala",
+                                    required=True,
+                                    help="Comum: todos na mesma escala (compara volumes). Por curso: cada curso na "
+                                         "sua escala (compara o formato das curvas: picos, sazonalidade, tendência).")
+    ref_ts = pd.Timestamp(ref)
+    ultimo_mes = ref_ts.replace(day=1) if ref_ts.is_month_end else ref_ts.replace(day=1) - pd.DateOffset(months=1)
+    fim_top = (ultimo_mes + pd.offsets.MonthEnd(0)).date()
+    meses_h = {"12 meses": 12, "24 meses": 24, "36 meses": 36}.get(horizonte)
+    ini_top = (ultimo_mes - pd.DateOffset(months=meses_h - 1)).date() if meses_h else dt.date(2000, 1, 1)
+    wt, pt = f.where(periodo=(ini_top, fim_top))
+    mt = nc.q(f"""SELECT cod_curso, date_trunc('month', dia_matricula)::DATE AS m, count(*) AS n
+                  FROM matriculas {wt} GROUP BY ALL""", pt)
+    if mt.empty:
+        st.info("Sem matrículas no horizonte escolhido.", icon=":material/info:")
+    else:
+        ordem10 = mt.groupby("cod_curso").n.sum().nlargest(10).index.tolist()
+        nomes10 = nc.cursos(nc.versao_db()).set_index("cod_curso").nome_curso.reindex(ordem10).fillna("?")
+        nomes10 = {c_: (n_ if len(n_) <= 62 else n_[:60] + "…") for c_, n_ in nomes10.items()}
+        top = mt[mt.cod_curso.isin(ordem10)]
+        fatia = top.n.sum() / mt.n.sum()
+        st.caption(f"De {pd.Timestamp(mt.m.min()):%m/%Y} a {ultimo_mes:%m/%Y} (meses fechados). Os 10 cursos somam "
+                   f"**{nc.pct(fatia)}** das matrículas do horizonte. Filtros da barra lateral valem, exceto o período.")
+        x_m = alt.X("m:T", title=None, axis=alt.Axis(format="%b/%y", labelAngle=0, tickCount=6))
+        if visao == "Linhas":
+            d = ac.series_top(top, nomes10, ordem10, fundo=escala == "Comum")
+            d["n_txt"] = d.n.map(nc.n)
+            tip_t = [alt.Tooltip("serie:N", title="Curso"), alt.Tooltip("m:T", title="Mês", format="%m/%Y"),
+                     alt.Tooltip("n_txt:N", title="Matrículas")]
+            y_m = alt.Y("n:Q", title="Matrículas/mês", axis=alt.Axis(format=",.0f", tickCount=3))
+            fundo = alt.Chart().mark_line(color="#D5DADD", strokeWidth=1).encode(
+                x=x_m, y=y_m, detail="serie:N").transform_filter("datum.tipo == 'fundo'")
+            linha = alt.Chart().mark_line(color=nc.TEAL, strokeWidth=2).encode(x=x_m, y=y_m).transform_filter(
+                "datum.tipo == 'principal'")
+            alvo = alt.Chart().mark_point(opacity=0, size=80).encode(x=x_m, y=y_m, tooltip=tip_t).transform_filter(
+                "datum.tipo == 'principal'")
+            paineis = [f"{i + 1}. {nomes10[c_]}" for i, c_ in enumerate(ordem10)]
+            graf = alt.layer(fundo, linha, alvo, data=d).properties(width=440, height=110).facet(
+                facet=alt.Facet("painel:N", sort=paineis, title=None,
+                                header=alt.Header(labelFontSize=12, labelFontWeight="bold", labelAnchor="start",
+                                                  labelLimit=440, labelPadding=4)),
+                columns=2, spacing={"row": 18, "column": 28})
+            if escala == "Por curso":
+                graf = graf.resolve_scale(y="independent")
+            nc.grafico(graf, "Matrículas mensais dos 10 cursos mais procurados, um quadro por curso", key="dq_top10")
+        else:
+            d = ac.series_top(top, nomes10, ordem10, fundo=False)
+            d["pico"] = d.n / d.groupby("serie").n.transform("max").where(lambda s: s > 0)
+            d["n_txt"], d["pico_txt"] = d.n.map(nc.n), d.pico.map(nc.pct)
+            cor = ("pico:Q", "% do maior mês do curso", ".0%") if escala == "Por curso" else \
+                ("n:Q", "Matrículas no mês", ",.0f")
+            graf = alt.Chart(d).mark_rect(stroke="white", strokeWidth=1).encode(
+                x=alt.X("yearmonth(m):O", title=None, axis=alt.Axis(format="%b/%y", labelAngle=-45, grid=False,
+                                                                    labelOverlap=True)),
+                y=alt.Y("serie:N", sort=[f"{i + 1}. {nomes10[c_]}" for i, c_ in enumerate(ordem10)], title=None,
+                        axis=alt.Axis(labelLimit=360, grid=False)),
+                color=alt.Color(cor[0], title=cor[1], scale=alt.Scale(scheme="teals"),
+                                legend=alt.Legend(format=cor[2], orient="bottom", gradientLength=260)),
+                tooltip=[alt.Tooltip("serie:N", title="Curso"), alt.Tooltip("m:T", title="Mês", format="%m/%Y"),
+                         alt.Tooltip("n_txt:N", title="Matrículas"), alt.Tooltip("pico_txt:N", title="% do maior mês")])
+            nc.grafico(graf, "Mapa de calor das matrículas mensais dos 10 cursos mais procurados", altura=330,
+                       key="dq_top10_calor")
+        c1, c2 = st.columns([3, 1], vertical_alignment="center")
+        escolha = c1.selectbox("Abrir a análise de um destes cursos", ordem10, format_func=lambda c_: nomes10[c_],
+                               key="dq_top_curso", label_visibility="collapsed")
+        if c2.button("Analisar curso", icon=":material/query_stats:", key="dq_top_abrir", width="stretch"):
+            st.session_state["_abrir_curso"] = escolha
+            st.switch_page("app_pages/curso.py")
 
 # ----------------------------------------------------------------------------- quem subiu no ranking
 rk = rel[(rel.rec > 0) | (rel.prev > 0)].copy()

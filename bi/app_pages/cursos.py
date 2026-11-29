@@ -1,6 +1,7 @@
 """
 Ranking de cursos: tabela completa com posição, variação, conclusão e perfil; concentração da procura;
-análise do catálogo oficial (eixos, ano de lançamento, avaliação, cursos sem procura) e detalhe por curso.
+análise do catálogo oficial (eixos, ano de lançamento, avaliação, cursos sem procura) e atalho para a
+página Análise de curso.
 """
 
 import altair as alt
@@ -233,91 +234,17 @@ if com_catalogo:
                                     "url": st.column_config.LinkColumn("Página", display_text="abrir")})
         nc.explicar("cr_ocioso")
 
-# ----------------------------------------------------------------------------- detalhe do curso
+# ----------------------------------------------------------------------------- análise de um curso
 st.divider()
-st.subheader("Detalhe do curso")
-nomes = dict(zip(rk.cod_curso, rk.curso, strict=True))
-cod = st.selectbox("Curso", list(nomes), format_func=lambda c: f"{nomes[c]}", key="cr_detalhe",
-                   help="Lista ordenada pelas matrículas no período.")
-lin = rk[rk.cod_curso == cod].iloc[0]
-dc = nc.cursos(nc.versao_db()).set_index("cod_curso").loc[cod]
-
-with st.grid(5, gap="small"):
-    st.metric("Posição no ranking", f"{lin.pos}º", None if pd.isna(lin.mov) else int(lin.mov), border=True,
-              height="stretch", delta_description="posições vs anterior")
-    st.metric("Matrículas no período", nc.n(lin.mat), None if pd.isna(lin["var"]) else nc.pct(lin["var"], sinal=True),
-              border=True, height="stretch", delta_description="vs período anterior")
-    st.metric("Taxa de conclusão", nc.pct(lin.tx_conc), border=True, height="stretch")
-    st.metric("Matrículas na história", nc.compacto(dc.total_matriculas), border=True, height="stretch",
-              help=f"Desde {pd.Timestamp(dc.primeira_matricula):%d/%m/%Y}")
-    st.metric("Turmas", nc.n(dc.turmas), border=True, height="stretch")
-st.caption(f"{dc.tematica or '—'} · {dc.conteudista or '—'} · carga horária {nc.n(dc.carga_horaria)} h")
-if com_catalogo and bool(dc.get("no_catalogo")):
-    with st.expander("Ficha do curso no catálogo oficial", icon=":material/menu_book:"):
-        c1, c2 = st.columns([3, 1])
-        c1.markdown(f"**Eixos temáticos:** {dc.eixos or '—'}  \n**Competência:** {dc.competencia or '—'}  \n"
-                    f"**Público-alvo:** {dc.publico_alvo or '—'}")
-        if isinstance(dc.apresentacao, str):
-            c1.markdown(dc.apresentacao)
-        if isinstance(dc.url, str):
-            c2.link_button("Abrir na Escola Virtual", dc.url, icon=":material/open_in_new:", width="stretch")
-        aval = "—" if pd.isna(dc.avaliacao_media) else f"{nc.n(dc.avaliacao_media, 1)} ({nc.n(dc.avaliacoes)} avaliações)"
-        c2.markdown(f"**Avaliação:** {aval}  \n**Lançamento:** "
-                    f"{pd.Timestamp(dc.data_lancamento):%d/%m/%Y}" if pd.notna(dc.data_lancamento) else f"**Avaliação:** {aval}")
-elif com_catalogo:
-    st.caption(":material/info: Curso fora do catálogo público (programa exclusivo ou retirado da vitrine).")
-
-wc, pc = f.where(periodo=False, ignorar=("cursos", "tematicas", "conteudistas"), extra="cod_curso = ?")
-hist = nc.q(f"""SELECT date_trunc('month', dia_matricula)::DATE AS m, count(*) AS n,
-                       avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA}) AS tx
-                FROM matriculas {wc} GROUP BY 1 ORDER BY 1""", pc + [cod])
 with st.container(border=True):
-    st.markdown("**Matrículas por mês (toda a história)**")
-    hist["no_periodo"] = (pd.to_datetime(hist.m) >= pd.Timestamp(f.inicio).replace(day=1)) & (pd.to_datetime(hist.m) <= pd.Timestamp(f.fim))
-    chart = alt.Chart(hist).mark_bar(cornerRadiusEnd=2, stroke="white", strokeWidth=0.5).encode(
-        x=alt.X("yearmonth(m):T", title=None, axis=alt.Axis(format="%b/%y")), y=alt.Y("n:Q", title="Matrículas", axis=alt.Axis(format=",.0f")),
-        color=alt.condition(alt.datum.no_periodo, alt.value(nc.TEAL), alt.value(nc.CINZA)),
-        tooltip=[alt.Tooltip("m:T", title="Mês", format="%m/%Y"), alt.Tooltip("n:Q", title="Matrículas", format=",.0f"),
-                 alt.Tooltip("tx:Q", title="Conclusão", format=".1%")])
-    nc.grafico(chart, f"Matrículas mensais do curso {nomes[cod]}, período selecionado destacado", altura=240, key="cr_hist")
-
-wcp, pcp = f.where(ignorar=("cursos", "tematicas", "conteudistas"), extra="cod_curso = ?")
-a, b, c = st.columns(3)
-for col, (titulo, campo) in zip((a, b, c), [("Faixa etária", "faixa_etaria"), ("Região", "regiao"), ("Vínculo", "vinculo")], strict=True):
-    with col, st.container(border=True, height="stretch"):
-        st.markdown(f"**{titulo}**")
-        d = nc.q(f"SELECT {campo} AS cat, count(*) AS n FROM matriculas {wcp} GROUP BY 1", pcp + [cod])
-        d["pct"] = d.n / d.n.sum()
-        ordem_cat = sorted(d.cat.dropna()) if campo == "faixa_etaria" else None
-        ch = nc.colunas(d, "cat", "pct", "% das matrículas", formato=".0%", ordem=ordem_cat) if campo == "faixa_etaria" \
-            else nc.barras_h(d, "cat", "pct", "% das matrículas", formato=".0%", max_label=160)
-        nc.grafico(ch, f"{titulo} dos alunos do curso no período", altura=220, key=f"cr_{campo}")
-
-a, b = st.columns([3, 2])
-with a, st.container(border=True, height="stretch"):
-    st.markdown("**Turmas**")
-    turmas = nc.q(f"""SELECT any_value(nome_turma) AS turma, min(dt_inicio_insc) AS insc_de, max(dt_fim_insc) AS insc_ate,
-                             count(*) AS mat, avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA}) AS tx,
-                             count(*) FILTER (WHERE situacao = 'Em andamento') AS andamento
-                      FROM matriculas WHERE cod_curso = ? GROUP BY cod_turma ORDER BY insc_de DESC NULLS LAST""", [cod])
-    st.dataframe(turmas, hide_index=True, height=300, key="cr_turmas", alt="Turmas do curso",
-                 column_config={"turma": st.column_config.TextColumn("Turma", width="large"),
-                                "insc_de": st.column_config.DateColumn("Inscrições de", format="DD/MM/YYYY"),
-                                "insc_ate": st.column_config.DateColumn("até", format="DD/MM/YYYY"),
-                                "mat": st.column_config.NumberColumn("Matrículas", format="localized"),
-                                "tx": st.column_config.NumberColumn("Conclusão", format="percent"),
-                                "andamento": st.column_config.NumberColumn("Em andamento", format="localized")})
-with b, st.container(border=True, height="stretch"):
-    st.markdown("**Quem faz este curso também faz**")
-    st.caption("Outros cursos feitos pelos mesmos alunos (qualquer época): pistas para trilhas e divulgação cruzada.")
-    co = nc.q("""WITH alunos AS (SELECT DISTINCT codigo_pessoa FROM matriculas WHERE cod_curso = ?)
-                 SELECT any_value(m.nome_curso) AS curso, count(DISTINCT m.codigo_pessoa) AS pessoas
-                 FROM matriculas m JOIN alunos USING (codigo_pessoa)
-                 WHERE m.cod_curso <> ? GROUP BY m.cod_curso ORDER BY 2 DESC LIMIT 10""", [cod, cod])
-    total_alunos = nc.q1("SELECT count(DISTINCT codigo_pessoa) AS n FROM matriculas WHERE cod_curso = ?", [cod]).n
-    co["pct"] = co.pessoas / total_alunos
-    st.dataframe(co[["curso", "pct"]], hide_index=True, key="cr_co", alt="Cursos mais feitos pelos mesmos alunos",
-                 column_config={"curso": st.column_config.TextColumn("Curso", width="large"),
-                                "pct": st.column_config.ProgressColumn("% dos alunos", format="percent", min_value=0,
-                                                                       max_value=1)})
-    nc.explicar("cr_co")
+    st.subheader(":material/query_stats: Analisar um curso")
+    st.caption("A página **Análise de curso** reúne a ficha, a evolução desde o lançamento, os momentos de maior e "
+               "menor procura, o público comparado à plataforma, o alcance territorial e a trajetória dos alunos.")
+    nomes = dict(zip(rk.cod_curso, rk.curso, strict=True))
+    c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+    cod = c1.selectbox("Curso", list(nomes), format_func=lambda c: nomes[c], key="cr_detalhe",
+                       help="Lista ordenada pelas matrículas no período. Digite para buscar.")
+    if c2.button("Abrir análise do curso", icon=":material/arrow_forward:", key="cr_abrir", type="primary",
+                 width="stretch"):
+        st.session_state["_abrir_curso"] = cod
+        st.switch_page("app_pages/curso.py")

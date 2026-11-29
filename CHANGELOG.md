@@ -3,6 +3,22 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-11-29
+
+### Adicionado
+- Página **Análise de curso** (`bi/app_pages/curso.py`, cálculos em `bi/analise_curso.py`): ficha do curso
+  (lançamento, temática, conteudista, carga horária, catálogo, situação das inscrições, avaliação), posição no
+  ranking e YoY/MoM; evolução de matrículas e da taxa de conclusão (vs plataforma) desde o lançamento, por mês,
+  trimestre ou ano; meses de maior e menor procura, dia recorde, maior intervalo sem matrículas, série diária com
+  picos e campanhas, índice de sazonalidade, dias e horários; perfil do público, situação das matrículas e
+  distribuições comparadas à plataforma; conclusão por grupo; mapa por UF e municípios; trajetória dos alunos
+  (porta de entrada, continuidade em 12 meses, cursos feitos antes e depois); turmas.
+- **Tendências e destaques**: gráfico dos 10 cursos mais procurados ao longo do tempo (12, 24, 36 meses ou toda a
+  história), em pequenos múltiplos ou mapa de calor, com escala comum ou por curso.
+
+### Alterado
+- **Ranking de cursos**: o detalhe do curso deu lugar a um atalho para a nova página.
+
 ## [1.2.0] - 2026-11-29
 
 ### Adicionado
