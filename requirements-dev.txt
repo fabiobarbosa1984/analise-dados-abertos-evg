@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+vl-convert-python>=1.6   # renderiza os gráficos nos testes (pega erros do Vega que só apareceriam no navegador)
+ruff>=0.6

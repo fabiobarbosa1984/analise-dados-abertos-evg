@@ -1,0 +1,47 @@
+# Histórico de versões
+
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
+[versionamento semântico](https://semver.org/lang/pt-BR/).
+
+## [1.1.0] - 2026-11-29
+
+### Adicionado
+- Página **Conteudistas**: ranking dos parceiros com participação, variação vs período anterior, YoY e MoM do
+  último mês fechado, tendência de 12 meses, cursos ativos, alunos por 100 mil habitantes, municípios e perfil do
+  público; volume × crescimento; participação dos maiores ao longo dos anos; mapa de calor do perfil do público
+  vs a plataforma; índice de representatividade regional; detalhe de cada conteudista (YoY/MoM, mapa por UF e
+  cursos).
+- Comparações **YoY e MoM** (Visão geral, Sumário executivo e detalhe do conteudista): mês corrente até a data,
+  último mês fechado, acumulado no ano e últimos 12 meses, para matrículas, pessoas, novos alunos, concluídas e
+  taxa de conclusão; gráfico da variação mensal dos últimos 24 meses.
+- Colunas YoY e MoM no ranking de cursos, com ordenação por crescimento ou queda YoY.
+- Testes de calendário das comparações (fim de mês, ano bissexto, virada de ano), conferência das variações
+  contra pandas e descoberta automática das páginas nos testes do painel.
+
+### Alterado
+- Tema fixo no modo claro (fundo branco), independente do tema do sistema operacional, para facilitar recortar
+  gráficos para e-mails e apresentações. Os gráficos exportados pelo menu também saem com fundo branco.
+
+## [1.0.0] - 2026-11-28
+
+### Adicionado
+- Pipeline diário (`bi/atualizar.py`): localização do arquivo do dia, download com retomada, verificação de
+  ETag, extração do ZIP, carga no DuckDB, troca atômica da base e histórico de cargas.
+- Enriquecimento com IBGE: município → código, região, população, PIB per capita, quintil, porte e capitais.
+- Catálogo oficial de cursos (CSV + API): eixos temáticos, competências, lançamento, avaliação e link.
+- Painel Streamlit com 9 páginas: Sumário executivo, Visão geral, Tendências e destaques, Ranking de cursos,
+  Perfil do público, Geografia e alcance, Efeito de campanhas, Consulta SQL e Sobre os dados.
+- Filtros globais (período, ano, eixo, temática, conteudista, curso, região, UF, sexo, faixa etária,
+  cor/raça, vínculo, esfera).
+- Botão "Como ler" com metodologia e interpretação em todos os gráficos.
+- Análise de campanhas com linha de base por dia da semana, teste placebo e participação no total.
+- Detecção de dias anômalos (possível indisponibilidade da plataforma).
+- Tema com a identidade visual da Escola Virtual.Gov e paleta de gráficos validada para daltonismo.
+- Testes automatizados com dados sintéticos (pipeline, lógica, páginas, textos explicativos e renderização).
+
+### Corrigido durante o desenvolvimento
+- Mapas que pintavam o globo inteiro (orientação dos polígonos do IBGE).
+- Erro `StreamlitDuplicateElementId` ao escolher alvo "Curso" em campanha nova.
+- Gráfico de campanha que completava dias sem dados com zero; pós-campanha com dias da semana desalinhados.
+- Detecção de mudança do catálogo sempre positiva no Windows (quebras de linha alteravam o hash).
+- Filtro por eixo temático quebrava com cursos fora do catálogo.

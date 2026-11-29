@@ -1,0 +1,59 @@
+# Tema inspirado na identidade visual da Escola Virtual.Gov (escolavirtual.gov.br):
+# teal institucional #025257 / #007d7a, títulos em Georama, texto em Source Sans Pro.
+# Paleta de gráficos validada para daltonismo (protan/deutan) e contraste.
+# Tema SEMPRE claro (base = "light"), independente do tema do sistema operacional: fundo branco funciona
+# melhor para recortar gráficos e colar em e-mails e apresentações.
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+font = "'Source Sans Pro':https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap"
+headingFont = "'Georama':https://fonts.googleapis.com/css2?family=Georama:wght@500;600;700&display=swap"
+baseFontSize = 15
+headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "12px"]
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 700
+baseRadius = "10px"
+buttonRadius = "20px"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+# cores (modo claro único)
+primaryColor = "#025257"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF4F4"
+textColor = "#1F2937"
+linkColor = "#007D7A"
+borderColor = "#D5DDE7"
+codeBackgroundColor = "#EEF4F4"
+greenColor = "#1E8E3E"
+redColor = "#C10015"
+orangeColor = "#C2410C"
+yellowColor = "#B7791F"
+blueColor = "#1D6FBE"
+violetColor = "#6A4CE2"
+grayColor = "#5C6A7A"
+chartCategoricalColors = ["#008F8A", "#F47230", "#6A4CE2", "#F2A600", "#EE7FAC", "#257DE0", "#EC4647"]
+chartSequentialColors = ["#E8F5F4", "#CDEAE8", "#A8DBD8", "#7CC8C4", "#4FB3AE", "#26A09A", "#008F8A", "#007873", "#02625F", "#024A48"]
+chartDivergingColors = ["#A8322F", "#CC4F45", "#E47B6C", "#F2AA9C", "#ECE3E1", "#E1EAE9", "#9CCFCB", "#5DB3AD", "#1E948E", "#00706C"]
+dataframeHeaderBackgroundColor = "#EAF4F4"
+dataframeHeaderTextColor = "#025257"
+dataframeBorderColor = "#D5DDE7"
+
+[theme.sidebar]
+backgroundColor = "#025257"
+secondaryBackgroundColor = "#0B6468"
+textColor = "#FFFFFF"
+borderColor = "#2D7A7D"
+primaryColor = "#7FD6D1"
+linkColor = "#C4F7F8"
+codeBackgroundColor = "#0B6468"

@@ -1,0 +1,95 @@
+"""
+Sobre os dados: fontes, notas metodológicas, histórico das cargas diárias, percentual de campos vazios e
+detecção de dias anômalos (possível indisponibilidade da plataforma).
+"""
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+import nucleo as nc
+
+inf = nc.info()
+ibge_uf = nc.q("SELECT any_value(ano_populacao) AS ap, any_value(ano_pib) AS ab FROM ibge_uf").iloc[0]
+
+with st.grid(4, gap="small"):
+    st.metric("Arquivo carregado", pd.to_datetime(inf["data_arquivo"]).strftime("%d/%m/%Y"), border=True, height="stretch")
+    st.metric("Última atualização", f"{inf['carregado_em']:%d/%m %H:%M}", border=True, height="stretch")
+    st.metric("Dados desde", f"{pd.Timestamp(inf['primeiro_dia']):%d/%m/%Y}", border=True, height="stretch")
+    st.metric("Último dia completo", f"{inf['ultimo_dia']:%d/%m/%Y}", border=True, height="stretch",
+              help="O arquivo é gerado de madrugada; o dia corrente fica de fora das análises de período.")
+
+st.markdown(f"""
+### Fontes
+- **Matrículas**: dados abertos da Escola Virtual.Gov (`dadosaberto.evg.gov.br`), snapshot diário completo de todas
+  as matrículas. Atualizado automaticamente pela tarefa agendada *BI EVG - Atualizar base*.
+- **IBGE**: municípios e regiões (API de Localidades), população estimada **{int(ibge_uf.ap)}** (SIDRA 6579),
+  Censo 2022 (SIDRA 4714 e 9605: cor ou raça), PIB municipal **{int(ibge_uf.ab)}** (SIDRA 5938) e malhas
+  territoriais. Renovados a cada 90 dias.
+
+### Notas metodológicas
+- **Taxa de conclusão** = concluídas ÷ matrículas já encerradas (exclui "Em andamento", que na origem aparece como
+  "Não Concluído"). Para inscrições muito recentes a taxa tende a mudar, pois muitas turmas ainda estão abertas.
+- **Pessoas** são contadas pelo código anonimizado `codigo_pessoa`; **novo aluno** = a primeira matrícula da pessoa
+  na história da Escola.
+- **Alunos por 100 mil habitantes** usa pessoas distintas no período e a população estimada pelo IBGE.
+- **Quintis de PIB per capita**: os municípios são ordenados pelo PIB per capita e divididos em 5 grupos com o mesmo
+  número de municípios. O PIB per capita é aproximado (PIB {int(ibge_uf.ab)} ÷ população do Censo 2022).
+- **Servidor público**: matrícula com instituição, poder ou esfera informados.
+- Municípios dos alunos foram ligados ao IBGE pelo nome + UF (inclui correções de grafias antigas como Açu → Assú).
+""")
+
+hc = nc.q("SELECT * FROM historico_cargas ORDER BY data_arquivo")
+with st.container(border=True):
+    st.subheader("Histórico de cargas")
+    st.dataframe(hc.sort_values("data_arquivo", ascending=False), hide_index=True, key="sb_cargas", alt="Histórico de cargas",
+                 column_config={"data_arquivo": "Arquivo", "etag": None,
+                                "linhas": st.column_config.NumberColumn("Linhas", format="localized"),
+                                "linhas_rejeitadas": st.column_config.NumberColumn("Rejeitadas", format="localized"),
+                                "max_dt_matricula": st.column_config.DatetimeColumn("Última matrícula", format="DD/MM/YYYY HH:mm"),
+                                "carregado_em": st.column_config.DatetimeColumn("Carregado em", format="DD/MM/YYYY HH:mm")})
+    hs = nc.q("SELECT * FROM historico_situacao ORDER BY data_arquivo")
+    if hs.data_arquivo.nunique() > 1:
+        hs["data"] = pd.to_datetime(hs.data_arquivo)
+        ch = alt.Chart(hs).mark_line(point=True, strokeWidth=2).encode(
+            x=alt.X("data:T", title="Arquivo"), y=alt.Y("n:Q", title="Matrículas", axis=alt.Axis(format=",.0f")),
+            color=alt.Color("sit_matricula:N", title=None),
+            tooltip=[alt.Tooltip("data:T", format="%d/%m/%Y"), "sit_matricula:N", alt.Tooltip("n:Q", format=",.0f")])
+        nc.grafico(ch, "Evolução da quantidade de matrículas por situação a cada carga diária", altura=260, key="sb_sit")
+    else:
+        st.caption("Com mais cargas diárias, aqui aparecerá a evolução das situações (ex.: conclusões) dia a dia.")
+
+with st.container(border=True):
+    st.subheader("Qualidade dos dados")
+    cols = ["dt_matricula", "uf_pessoa", "municipio_pessoa", "cod_ibge", "sexo", "idade", "raca", "deficiencia",
+            "instituicao", "esfera", "tematica", "conteudista"]
+    exp = ", ".join(f"avg(({c} IS NULL)::INT) AS {c}" for c in cols)
+    nulos = nc.q(f"SELECT {exp} FROM matriculas").T.reset_index()
+    nulos.columns = ["coluna", "vazio"]
+    st.dataframe(nulos, hide_index=True, key="sb_nulos", alt="Percentual de valores vazios por coluna",
+                 column_config={"coluna": "Coluna",
+                                "vazio": st.column_config.ProgressColumn("% vazio", format="percent", min_value=0, max_value=1)})
+    st.caption("Campos de servidor (instituição, esfera) ficam vazios para quem não informou vínculo; cor/raça é opcional.")
+
+with st.container(border=True):
+    st.subheader("Dias anômalos (possível indisponibilidade)")
+    st.caption("Dias com menos de 15% das matrículas esperadas para aquele dia da semana (média das 4 semanas "
+               "anteriores). Costumam indicar plataforma fora do ar ou falha na exportação. Eles distorcem análises de "
+               "campanha: evite usá-los como linha de base.")
+    an = nc.q("""
+        WITH d AS (SELECT dia_matricula AS dia, count(*) AS n FROM matriculas
+                   WHERE dia_matricula >= current_date - INTERVAL 800 DAY AND dia_matricula <= ? GROUP BY 1),
+        cal AS (SELECT range::DATE AS dia FROM range((SELECT min(dia) FROM d), (SELECT max(dia) FROM d) + INTERVAL 1 DAY,
+                                                     INTERVAL 1 DAY)),
+        s AS (SELECT cal.dia, coalesce(d.n, 0) AS n FROM cal LEFT JOIN d USING (dia)),
+        e AS (SELECT dia, n, avg(n) OVER (PARTITION BY isodow(dia) ORDER BY dia ROWS BETWEEN 4 PRECEDING AND 1 PRECEDING) AS esperado
+              FROM s)
+        SELECT dia, n, esperado FROM e WHERE esperado >= 200 AND n < 0.15 * esperado ORDER BY dia DESC""",
+              [nc.info()["ultimo_dia"]])
+    if an.empty:
+        st.success("Nenhum dia anômalo nos últimos ~2 anos.", icon=":material/check_circle:")
+    else:
+        st.dataframe(an, hide_index=True, key="sb_anomalias", alt="Dias com matrículas muito abaixo do esperado",
+                     column_config={"dia": st.column_config.DateColumn("Dia", format="ddd DD/MM/YYYY"),
+                                    "n": st.column_config.NumberColumn("Matrículas", format="localized"),
+                                    "esperado": st.column_config.NumberColumn("Esperado", format="%.0f")})
+        nc.explicar("sb_anomalias")

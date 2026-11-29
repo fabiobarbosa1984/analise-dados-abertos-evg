@@ -1,0 +1,26 @@
+# Dados (baixados/gerados localmente; dezenas de GB) - nunca versionar
+data/
+
+# Campanhas cadastradas pelo usuário (use campanhas.exemplo.csv como modelo)
+campanhas.csv
+
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Streamlit: segredos locais (o config.toml do tema É versionado)
+.streamlit/secrets.toml
+
+# Editores e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

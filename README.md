@@ -1,0 +1,122 @@
+# BI local · Escola Virtual.Gov
+
+Painel analítico **local e de código aberto** sobre os dados abertos de matrículas da
+[Escola Virtual.Gov](https://www.escolavirtual.gov.br) (Enap), cruzados com o **catálogo oficial de cursos** e
+com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas de gestão como:
+
+- Quantas pessoas a Escola formou no período, e como isso se compara ao período anterior e ao ano anterior?
+- Quais cursos e eixos temáticos estão acima ou abaixo da sua média histórica?
+- **Chegamos aos municípios mais pobres, ao interior, ao Norte e ao Nordeste?** Quantos alunos por 100 mil habitantes?
+- **Mulheres e pessoas negras estão representadas e concluem os cursos na mesma proporção?**
+- Uma campanha de divulgação aumentou de fato as inscrições, ou foi variação normal?
+
+> Projeto independente. Usa apenas dados públicos; não é um produto oficial da Enap.
+
+## Funcionalidades
+
+| Página | Destaques |
+|---|---|
+| **Sumário executivo** | Resultados com comparação dupla (período anterior e ano anterior), YoY e MoM, destaques escritos automaticamente, quadro comparativo exportável, top cursos e eixos, penetração territorial (UF, capitais × interior, renda do município), gênero e raça/cor |
+| **Visão geral** | KPIs com minigráficos, comparações YoY e MoM, evolução comparada ao ano anterior, novos × recorrentes, horários de inscrição |
+| **Tendências e destaques** | Itens acima/abaixo da média histórica com teste estatístico, mapa de momento, quem subiu/caiu no ranking, alertas |
+| **Ranking de cursos** | Ranking completo com YoY e MoM, concentração (Pareto), catálogo (eixos, ano de lançamento, avaliação × conclusão, cursos sem procura) e ficha de cada curso, com "quem faz este curso também faz" |
+| **Conteudistas** | Ranking dos parceiros (volume, YoY, MoM, alcance, perfil), volume × crescimento, concentração ao longo dos anos, perfil do público e penetração regional por parceiro, detalhe de cada conteudista |
+| **Perfil do público** | Pirâmide etária, cor/raça × Censo 2022, conclusão por grupo (equidade), servidores, deficiência, fidelização |
+| **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, oportunidades por município |
+| **Efeito de campanhas** | Linha de base por dia da semana, teste placebo e participação no total |
+| **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura; fontes, histórico de cargas, qualidade e dias anômalos |
+
+Todos os gráficos têm o botão **Como ler**, com a metodologia e a interpretação. Os filtros globais (período,
+ano, eixo, temática, conteudista, curso, região, UF, sexo, faixa etária, cor/raça, vínculo, esfera) valem
+para todas as páginas.
+
+## Começando
+
+```bash
+git clone <url-do-repositório> bi-evg && cd bi-evg
+python -m venv .venv
+source .venv/bin/activate                      # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+cp campanhas.exemplo.csv campanhas.csv         # Windows: copy campanhas.exemplo.csv campanhas.csv
+python bi/atualizar.py                         # 1ª carga: baixa ~1,6 GB e processa ~25 milhões de matrículas
+python -m streamlit run bi/app.py              # http://localhost:8501
+```
+
+No Windows há atalhos (`atualizar.bat`, `abrir_dashboard.bat`) e um script para agendar a atualização
+diária (`agendar_atualizacao.ps1`). Requisitos, agendamento no Linux/macOS, comandos e solução de problemas
+estão em **[docs/OPERACAO.md](docs/OPERACAO.md)**.
+
+## Como funciona
+
+```
+dados abertos EVG (ZIP diário) ─┐
+catálogo de cursos (API Enap) ──┼─► bi/atualizar.py ─► data/evg.duckdb ─► painel Streamlit (bi/app.py)
+IBGE (população, PIB, Censo) ───┘     (troca atômica: a base só muda se tudo der certo)
+```
+
+- **DuckDB** guarda a base num arquivo único e responde agregações sobre dezenas de milhões de linhas em
+  frações de segundo, então todos os filtros são combináveis sem tabelas pré-agregadas.
+- **Streamlit + Altair** desenham o painel, com o tema e a identidade visual da Escola Virtual.Gov.
+- Detalhes em **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)**.
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/METODOLOGIA.md](docs/METODOLOGIA.md) | Definição de todos os indicadores, testes estatísticos e limitações |
+| [docs/DICIONARIO_DE_DADOS.md](docs/DICIONARIO_DE_DADOS.md) | Tabelas e colunas da base |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Fluxo de dados, módulos e decisões de projeto |
+| [docs/OPERACAO.md](docs/OPERACAO.md) | Instalação, agendamento, comandos e solução de problemas |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Como contribuir e convenções do código |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+
+## Testes
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Os testes **não precisam da base real nem de internet**: `tests/sintetico.py` gera um conjunto de dados no
+formato oficial, com os casos difíceis encontrados na base real (linhas malformadas, grafias antigas de
+municípios, curso fora do catálogo, dia parcial...). Sobre ele roda o pipeline real e todas as páginas, sob
+vários filtros. Os testes verificam:
+
+- contagens contra valores conhecidos e consistência entre o SQL dos filtros e o pandas;
+- troca atômica: uma carga com falha não destrói a base;
+- download com retomada, uso do ETag e coleta do IBGE e do catálogo (com a rede simulada);
+- o método de campanhas com efeitos conhecidos;
+- que todo gráfico tem texto explicativo e renderiza sem erro no Vega.
+
+A integração contínua (`.github/workflows/testes.yml`) roda tudo em Linux e Windows.
+
+## Estrutura
+
+```
+bi/
+  app.py               entrada do painel (tema, navegação, filtros)
+  app_pages/           uma página por arquivo
+  nucleo.py            consultas, filtros, indicadores, formatação, gráficos e mapas
+  explicacoes.py       textos do botão "Como ler"
+  campanha.py          método de efeito de campanhas
+  atualizar.py         pipeline diário
+  ibge.py, catalogo.py coleta dos dados de referência
+  config.py            caminhos e modo offline (variáveis de ambiente)
+  assets/              logotipos
+.streamlit/config.toml tema visual
+docs/                  documentação
+tests/                 testes automatizados e gerador de dados sintéticos
+scripts/               atalhos para Linux/macOS
+```
+
+## Fontes de dados
+
+- **Matrículas**: `https://dadosaberto.evg.gov.br/AAAAMMDD_escolavirtual_dadosabertos_matriculas_utf8.rar`
+  (apesar da extensão, é um ZIP com um CSV separado por `|`; snapshot completo diário; códigos anonimizados).
+- **Catálogo de cursos**: `https://api-evg.enap.gov.br/v1/cursos/exportar/csv` e a API `v1/cursos`.
+- **IBGE**: API de Localidades, SIDRA (tabelas 6579, 4714, 9605 e 5938) e API de Malhas.
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). Os dados pertencem às suas fontes (Escola Virtual.Gov/Enap e IBGE), e a
+marca da Escola Virtual.Gov pertence aos seus titulares.
