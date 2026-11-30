@@ -6,6 +6,9 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [1.5.0] - 2026-11-29
 
 ### Adicionado
+- Orientação para sessões do Claude Code: `CLAUDE.md`, `docs/DECISOES.md` (registro de decisões), skills
+  `/verificar-painel` e `/nova-pagina` em `.claude/skills/` e `scripts/verificar_paginas.py` (abre as páginas na
+  base real, mede tempo, lista erros e renderiza os gráficos em PNG).
 - Página **Esplanada**: uso da Escola pelos servidores do Poder Executivo Federal, com adesão por órgão calculada
   sobre o cadastro do SIAPE (Portal da Transparência), maior e menor adesão, tamanho × adesão, natureza do órgão,
   pasta, cursos e temáticas mais e menos procurados (índice de preferência), perfil, participação mensal, detalhe do

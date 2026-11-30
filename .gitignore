@@ -24,3 +24,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Claude Code: configurações pessoais (o resto de .claude/ é versionado)
+.claude/settings.local.json

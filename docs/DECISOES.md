@@ -1,0 +1,58 @@
+# Registro de decisões
+
+Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
+sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
+
+## v1.5.0 · Esplanada e acesso digital (29/11/2026)
+
+- **Adesão por órgão usa o SIAPE (Portal da Transparência)**, cadastro do mês mais recente, contando pessoas
+  distintas por órgão de exercício. Sem denominador não há "adesão", que era o pedido.
+- **Fora do denominador:** temporários, residentes e Mais Médicos; quem está em exercício fora do Executivo
+  Federal; **estatais e comandos militares** (na EVG seus empregados vêm com o poder vazio, então nunca entrariam no
+  numerador e apareceriam com 0%).
+- **Correspondência instituição → órgão**: automática por nome normalizado/semelhança, com exceções no arquivo
+  versionado `orgaos_correspondencia.csv` (unidades internas somam no órgão: Receita, PGFN e Tesouro → Fazenda;
+  órgãos da Presidência → Presidência). Órgãos repetidos no SIAPE com códigos antigos e novos são **consolidados**.
+- **Adesão acima de 100%** (ex.: MEC, MJSP, AEB) acontece porque a instituição é autodeclarada; esses órgãos ficam
+  na tabela, mas **fora dos rankings**, com aviso. No total, cada órgão conta no máximo os seus servidores.
+- **Acesso digital** usa os Microdados do Censo Escolar (INEP), escolas municipais e estaduais em funcionamento,
+  ponderado por matrículas: média de internet para alunos, banda larga, computadores para alunos e laboratório.
+  Faixas = quintis de municípios. É proxy de infraestrutura pública local, não de acesso domiciliar (o IBGE não
+  publica internet por município).
+
+## v1.4.0 · Tratamentos pedidos pelo usuário
+
+- **Grafias de conteudista** unificadas pelo arquivo `conteudistas_padronizacao.csv`. Nome padrão escolhido: o
+  oficial/mais descritivo (FUNDACENTRO completo, "Enap - Escola Nacional...", "Ministério da Previdência Social",
+  "Secretaria Especial da Receita Federal do Brasil", "Secretaria do Patrimônio da União - SPU", "Casa Civil da
+  Presidência da República"). O usuário pode trocar editando o arquivo.
+- **Curso com Enap e parceiro → parceiro.** Pedido era "dois conteudistas, um a Enap"; estendi aos 27 cursos com a
+  Enap e dois ou mais parceiros (vai para o parceiro com mais matrículas), por coerência com "ignore a Enap". Para
+  restringir, trocar `count(*) >= 2` por `= 2` em `tratar_conteudistas`.
+- **Campanhas por alvo:** a campanha de um curso não pode aparecer em todos os gráficos. Só entra onde o alvo
+  coincide com o curso ou com os filtros; alvos múltiplos (trilhas) separados por `|`. No placebo, só se excluem
+  campanhas do mesmo alvo.
+- **Turmas não são objeto de recomendação.** A verificação de datas de turma/inscrição saiu dos Pontos de atenção
+  (ficou só "matrícula com data futura"); as tabelas de turma continuam, informativas.
+
+## v1.3.0 · Análise de curso e top 10
+
+- Página própria de curso (antes era um detalhe no Ranking). Lançamento = data do catálogo; sem ela, 1ª matrícula.
+- Picos do gráfico diário espaçados (um evento de vários dias conta uma vez); sazonalidade só com anos completos.
+- Top 10 em **pequenos múltiplos** (com os outros nove em cinza) ou mapa de calor, nunca 10 linhas coloridas num só
+  gráfico (ilegível e sem cores distinguíveis).
+
+## v1.2.0 · Pontos de atenção
+
+- Verificações automáticas, cada uma uma função pura em `bi/atencao.py`, com prioridade, impacto e recomendação.
+  Uma verificação que falhe não derruba a página.
+- Colisões de código anonimizado são comparadas com o esperado por acaso (paradoxo do aniversário) antes de
+  chamá-las de duplicidade.
+
+## v1.1.0 e anteriores
+
+- **Tema claro fixo** (sem tema escuro): os gráficos são recortados para e-mail e apresentações.
+- **YoY/MoM** ancorados no último dia completo da base (não no período da barra lateral), em quatro janelas: mês
+  até a data, mês fechado, acumulado no ano e 12 meses.
+- Penetração sempre por população (IBGE), em alunos distintos por 100 mil habitantes.
+- Conclusão = concluídas ÷ encerradas (matrículas em andamento fora).

@@ -104,13 +104,14 @@ bi/
   campanha.py          método de efeito de campanhas
   atualizar.py         pipeline diário
   ibge.py, catalogo.py coleta dos dados de referência
-  inep.py, siape.py   acesso digital (Censo Escolar) e servidores federais por órgão (SIAPE)
+  inep.py, siape.py    acesso digital (Censo Escolar) e servidores federais por órgão (SIAPE)
   config.py            caminhos e modo offline (variáveis de ambiente)
   assets/              logotipos
 .streamlit/config.toml tema visual
 docs/                  documentação
 tests/                 testes automatizados e gerador de dados sintéticos
-scripts/               atalhos para Linux/macOS
+scripts/               atalhos para Linux/macOS e verificar_paginas.py (páginas na base real + PNG dos gráficos)
+CLAUDE.md, .claude/    orientação e roteiros para sessões do Claude Code (ver docs/DECISOES.md)
 ```
 
 ## Fontes de dados
