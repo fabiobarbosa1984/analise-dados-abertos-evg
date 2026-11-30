@@ -97,6 +97,33 @@ O nome original de cada matrícula fica na coluna `conteudista_original`.
 - Ordenações por taxa ou variação exigem ao menos 500 matrículas no período; o gráfico volume × crescimento
   exige ao menos 100 matrículas no mesmo período do ano anterior.
 
+## Esplanada (Executivo Federal)
+
+- **Público**: matrículas com esfera "Federal" e poder "Executivo" informados no cadastro do aluno.
+- **Servidores por órgão**: cadastro do SIAPE no Portal da Transparência (mês mais recente publicado), contando
+  pessoas distintas por órgão de exercício, sem vínculos temporários, residentes e Mais Médicos e sem quem está em
+  exercício fora do Executivo Federal (estados, municípios, Judiciário, Legislativo, MP, ex-territórios). Polícia
+  Federal, PRF, Banco Central e estatais não estão no SIAPE publicado e ficam sem adesão.
+- **Correspondência** instituição → órgão (`bi/siape.py`): nome normalizado idêntico; senão, semelhança de palavras
+  comparadas pelo começo (≥ 0,75 e sem empate próximo); casos especiais em `orgaos_correspondencia.csv` (unidades
+  internas como Receita Federal e Tesouro somam no Ministério da Fazenda; órgãos da Presidência, na Presidência).
+- **Adesão** = servidores distintos com matrícula no período ÷ servidores do órgão. Rankings de adesão só com órgãos
+  de 100 servidores ou mais. **Pasta** = órgão superior no SIAPE (ministério de vinculação). **Natureza** pelo nome:
+  ministérios e Presidência, agências reguladoras, universidades e institutos federais, demais autarquias e fundações.
+- **Índice de preferência** de um curso ou temática = fatia nas matrículas do Executivo Federal ÷ fatia na Escola.
+- Limitação: a instituição é autodeclarada no cadastro e pode estar desatualizada.
+
+## Acesso digital dos municípios
+
+Proxy da infraestrutura digital local a partir dos **Microdados do Censo Escolar (INEP)**, ano mais recente: entre as
+escolas **municipais e estaduais em funcionamento** de cada município, a fração dos alunos (ponderação pelas
+matrículas da educação básica) em escolas com internet para uso dos alunos, banda larga, computadores/notebooks/
+tablets para alunos e laboratório de informática. **Índice** = média das quatro frações × 100; **faixas** = quintis
+de municípios (1.114 em cada). Aparece como filtro global ("Acesso digital do município"), em Geografia (alcance
+por faixa, UF × índice, mapa municipal), no Sumário, no Perfil do público (conclusão por faixa), na Análise de curso
+e em Pontos de atenção (alerta se o alcance na faixa mais baixa for menos de 80% do da mais alta; prioridade alta
+abaixo de 50%). Mede a escola pública, não o domicílio: é um indicador de contexto.
+
 ## Pontos de atenção
 
 Verificações automáticas em `bi/atencao.py` (uma função por ponto). **Qualidade dos dados** olha a base inteira,

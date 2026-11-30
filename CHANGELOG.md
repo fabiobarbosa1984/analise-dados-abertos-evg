@@ -3,6 +3,17 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] - 2026-11-29
+
+### Adicionado
+- Página **Esplanada**: uso da Escola pelos servidores do Poder Executivo Federal, com adesão por órgão calculada
+  sobre o cadastro do SIAPE (Portal da Transparência), maior e menor adesão, tamanho × adesão, natureza do órgão,
+  pasta, cursos e temáticas mais e menos procurados (índice de preferência), perfil, participação mensal, detalhe do
+  órgão e lista de instituições sem correspondência. Novos `bi/siape.py` e `orgaos_correspondencia.csv`.
+- **Acesso digital dos municípios** (Microdados do Censo Escolar/INEP, `bi/inep.py`): índice e faixas por município,
+  coluna `faixa_digital` nas matrículas, filtro global, seção em Geografia (com mapa municipal), gráfico no Sumário,
+  grupo de conclusão no Perfil do público, distribuição na Análise de curso e verificação em Pontos de atenção.
+
 ## [1.4.0] - 2026-11-29
 
 ### Adicionado

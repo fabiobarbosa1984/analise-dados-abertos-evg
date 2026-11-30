@@ -368,6 +368,13 @@ with b, st.container(border=True, height="stretch"):
     txt = alt.Chart(qt).mark_text(dy=-8, fontSize=12).encode(x="rotulo:N", y="alcance:Q", text="rot:N")
     nc.grafico(ch + txt, "Penetração por quintil de PIB per capita do município", altura=260, key="sx_quintil")
 
+dg = nc.acesso_digital_por_faixa(f)
+if not dg.empty:
+    with st.container(border=True):
+        st.markdown("**Por acesso digital do município (escolas públicas, Censo Escolar/INEP)**")
+        nc.grafico_faixa_digital(dg, "sx_digital", altura=240)
+        st.caption(nc.frase_faixa_digital(dg))
+
 # ----------------------------------------------------------------------------- gênero e raça
 ano_ini = f.fim.year - 5
 wy, py = f.where(periodo=(dt.date(ano_ini, 1, 1), f.fim))

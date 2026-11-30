@@ -37,6 +37,8 @@ def verdade() -> dict:
     v = sintetico.gerar(origem)
     shutil.copytree(origem / "ibge", dados / "ibge", dirs_exist_ok=True)
     shutil.copytree(origem / "catalogo", dados / "catalogo", dirs_exist_ok=True)
+    shutil.copytree(origem / "inep", dados / "inep", dirs_exist_ok=True)
+    shutil.copytree(origem / "siape", dados / "siape", dirs_exist_ok=True)
     (_TMP / "campanhas.csv").write_text(
         "nome;inicio;fim;tipo_filtro;valor_filtro;descricao\n"
         "Campanha de teste;2026-06-01;2026-06-14;todos;;criada pelos testes\n", encoding="utf-8")

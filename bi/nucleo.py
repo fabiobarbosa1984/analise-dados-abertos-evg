@@ -96,7 +96,7 @@ def info() -> dict:
 
 
 _COLUNAS_OPCOES = {"tematica", "conteudista", "uf_pessoa", "regiao", "sexo", "faixa_etaria", "vinculo",
-                   "esfera", "poder", "raca", "situacao", "porte_municipio", "deficiencia"}
+                   "esfera", "poder", "raca", "situacao", "porte_municipio", "deficiencia", "faixa_digital"}
 
 
 @st.cache_data(show_spinner=False)
@@ -190,15 +190,16 @@ class Filtros:
     vinculos: list[str] = field(default_factory=list)
     esferas: list[str] = field(default_factory=list)
     racas: list[str] = field(default_factory=list)
+    digitais: list[str] = field(default_factory=list)
     rotulo_periodo: str = ""
 
     #: atributo -> coluna de ``matriculas`` (filtros de igualdade simples)
     _MAPA = {"tematicas": "tematica", "conteudistas": "conteudista", "cursos": "cod_curso",
              "regioes": "regiao", "ufs": "uf_pessoa", "sexos": "sexo", "faixas": "faixa_etaria",
-             "vinculos": "vinculo", "esferas": "esfera", "racas": "raca"}
+             "vinculos": "vinculo", "esferas": "esfera", "racas": "raca", "digitais": "faixa_digital"}
     _NOMES = {"tematicas": "temática", "eixos": "eixo", "conteudistas": "conteudista", "cursos": "curso",
               "regioes": "região", "ufs": "UF", "sexos": "sexo", "faixas": "faixa etária", "vinculos": "vínculo",
-              "esferas": "esfera", "racas": "cor/raça"}
+              "esferas": "esfera", "racas": "cor/raça", "digitais": "acesso digital do município"}
 
     @property
     def dias(self) -> int:
@@ -320,6 +321,11 @@ def barra_filtros() -> Filtros:
         regioes = st.pills("Região", ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"],
                            selection_mode="multi", key="f_regioes")
         ufs = st.multiselect("UF do aluno", sorted(opcoes("uf_pessoa", v)), key="f_ufs", placeholder="Todas")
+        digitais = st.multiselect(
+            "Acesso digital do município", sorted(opcoes("faixa_digital", v)), key="f_digitais", placeholder="Todos",
+            help="Faixa (quintil) do índice de acesso digital das escolas públicas municipais e estaduais do "
+                 "município do aluno (Censo Escolar/INEP): internet para alunos, banda larga, computadores e "
+                 "laboratório de informática.")
         with st.expander("Perfil do aluno"):
             sexos = st.pills("Sexo", opcoes("sexo", v), selection_mode="multi", key="f_sexos")
             faixas = st.multiselect("Faixa etária", sorted(opcoes("faixa_etaria", v)), key="f_faixas", placeholder="Todas")
@@ -333,7 +339,7 @@ def barra_filtros() -> Filtros:
     return Filtros(inicio=ini, fim=fim, anos=anos if modo == "Por ano" else [], tematicas=tematicas, eixos=eixos,
                    conteudistas=conteudistas, cursos=cursos_sel, regioes=regioes or [], ufs=ufs,
                    sexos=sexos or [], faixas=faixas, vinculos=vinculos or [], esferas=esferas or [],
-                   racas=racas, rotulo_periodo=rotulo)
+                   racas=racas, digitais=digitais, rotulo_periodo=rotulo)
 
 
 def filtros() -> Filtros:
@@ -428,6 +434,77 @@ def referencia_populacional(f: Filtros) -> dict:
             "pct_pop_nne": None if not pop else (m.pop_nne or 0) / pop,
             "pct_negros_censo": r.negros}
 
+
+
+# ============================================================================ acesso digital (INEP)
+#: Faixas (quintis) do índice de acesso digital das escolas públicas do município (ver ``inep.py``).
+FAIXAS_DIGITAL = ["1. Muito baixo", "2. Baixo", "3. Médio", "4. Alto", "5. Muito alto"]
+
+
+def _where_geo(f: Filtros, alias: str = "m") -> tuple[str, list]:
+    """Condições de UF, região e faixa digital sobre ``ibge_municipio`` (alias ``alias``) + ``acesso_digital_municipio`` (d)."""
+    cond, par = [], []
+    if f.ufs:
+        cond.append(f"{alias}.uf IN ({','.join('?' * len(f.ufs))})")
+        par += f.ufs
+    if f.regioes:
+        cond.append(f"{alias}.regiao IN ({','.join('?' * len(f.regioes))})")
+        par += f.regioes
+    if f.digitais:
+        cond.append(f"d.faixa_digital IN ({','.join('?' * len(f.digitais))})")
+        par += f.digitais
+    return ("WHERE " + " AND ".join(cond)) if cond else "", par
+
+
+def acesso_digital_por_faixa(f: Filtros) -> pd.DataFrame:
+    """
+    Por faixa de acesso digital do município: população e municípios (IBGE × INEP), índice médio, alunos
+    distintos e matrículas no período, alunos por 100 mil hab., participação nos alunos e na população e taxa de
+    conclusão. Respeita todos os filtros.
+    """
+    w, p = f.where(extra="faixa_digital IS NOT NULL")
+    al = q(f"""SELECT faixa_digital AS faixa, count(DISTINCT codigo_pessoa) AS pes, count(*) AS mat,
+                      avg(concluiu::INT) FILTER (WHERE {FINALIZADA}) AS tx_conc
+               FROM matriculas {w} GROUP BY 1""", p)
+    wg, pg = _where_geo(f)
+    pop = q(f"""SELECT d.faixa_digital AS faixa, sum(m.populacao)::DOUBLE AS habitantes, count(*) AS municipios,
+                       min(d.indice_digital) AS ind_min, max(d.indice_digital) AS ind_max,
+                       sum(d.indice_digital * m.populacao) / sum(m.populacao) AS indice
+                FROM ibge_municipio m JOIN acesso_digital_municipio d USING (cod_ibge) {wg} GROUP BY 1""", pg)
+    out = pop.merge(al, on="faixa", how="left").fillna({"pes": 0, "mat": 0}).sort_values("faixa").reset_index(drop=True)
+    out["alcance"] = out.pes / out.habitantes.where(out.habitantes > 0) * 1e5
+    out["part_alunos"] = out.pes / out.pes.sum() if out.pes.sum() else None
+    out["part_pop"] = out.habitantes / out.habitantes.sum() if len(out) else None
+    out["rotulo"] = out.faixa.str.replace(r"^\d\. ", "", regex=True)
+    return out
+
+
+def grafico_faixa_digital(dg: pd.DataFrame, key: str, altura: int = 260) -> None:
+    """Colunas de alunos por 100 mil hab. em cada faixa de acesso digital (Muito baixo → Muito alto)."""
+    d = dg.assign(alc_txt=dg.alcance.map(n), ind_txt=dg.apply(lambda r: f"{n(r.ind_min)} a {n(r.ind_max)}", axis=1),
+                  pa_txt=dg.part_alunos.map(pct), pp_txt=dg.part_pop.map(pct), conc_txt=dg.tx_conc.map(pct))
+    ordem = d.rotulo.tolist()
+    x = alt.X("rotulo:N", sort=ordem, title="Acesso digital das escolas públicas do município",
+              axis=alt.Axis(labelAngle=0))
+    barras = alt.Chart(d).mark_bar(cornerRadiusEnd=4, width={"band": 0.7}, color=TEAL).encode(
+        x=x, y=alt.Y("alcance:Q", title="Alunos por 100 mil hab."),
+        tooltip=[alt.Tooltip("rotulo:N", title="Faixa"), alt.Tooltip("ind_txt:N", title="Índice (0 a 100)"),
+                 alt.Tooltip("alc_txt:N", title="Alunos/100 mil hab."), alt.Tooltip("pa_txt:N", title="% dos alunos"),
+                 alt.Tooltip("pp_txt:N", title="% da população"), alt.Tooltip("conc_txt:N", title="Conclusão"),
+                 alt.Tooltip("municipios:Q", title="Municípios", format=",.0f")])
+    txt = alt.Chart(d).mark_text(dy=-8, fontSize=12).encode(x=x, y="alcance:Q", text="alc_txt:N")
+    grafico(barras + txt, "Alunos por 100 mil habitantes por faixa de acesso digital do município", altura=altura,
+            key=key)
+
+
+def frase_faixa_digital(dg: pd.DataFrame) -> str:
+    """Resumo: alcance da faixa mais baixa vs a mais alta e participação nos alunos vs na população."""
+    if len(dg) < 2 or not dg.alcance.iloc[-1]:
+        return ""
+    b = dg.iloc[0]
+    return (f"Nos municípios com acesso digital **muito baixo** o alcance é **{pct(b.alcance / dg.alcance.iloc[-1], 0)}** "
+            f"do observado nos de acesso **muito alto**; eles têm {pct(b.part_pop, 0)} da população e "
+            f"{pct(b.part_alunos, 0)} dos alunos.")
 
 
 # ============================================================================ comparações YoY / MoM
@@ -829,6 +906,30 @@ def colunas(df: pd.DataFrame, cat: str, val: str, titulo_val: str = "", cor: str
         y=alt.Y(f"{val}:Q", title=titulo_val or None, axis=alt.Axis(format=formato)),
         tooltip=[alt.Tooltip(f"{cat}:N", title=cat), alt.Tooltip(f"{val}:Q", title=titulo_val or val, format=formato)],
     )
+
+
+def barras_comparadas(d: pd.DataFrame, titulo: str, key: str, ordem: list | None = None, rotulo: str = "Este curso",
+                      rotulo_n: str = "Matrículas", rotulo_ref: str = "Plataforma") -> None:
+    """
+    Distribuição de um grupo comparada a uma referência: barras = grupo (``pct_c``), traço = referência (``pct_p``),
+    por categoria (``cat``); ``n_c`` vai para o tooltip. Usada na Análise de curso e na Esplanada.
+    """
+    d = d.assign(c_txt=d.pct_c.map(pct), p_txt=d.pct_p.map(pct), dif_txt=(d.pct_c - d.pct_p).map(pp),
+                 n_txt=d.n_c.map(n))
+    ordem = ordem or d.sort_values("pct_c", ascending=False).cat.tolist()
+    y = alt.Y("cat:N", sort=ordem, title=None, axis=alt.Axis(labelLimit=150, grid=False))
+    cores = alt.Scale(domain=[rotulo, rotulo_ref], range=[TEAL, "#1F2937"])
+    tip = [alt.Tooltip("cat:N", title=titulo), alt.Tooltip("c_txt:N", title=rotulo),
+           alt.Tooltip("p_txt:N", title=rotulo_ref), alt.Tooltip("dif_txt:N", title="Diferença"),
+           alt.Tooltip("n_txt:N", title=rotulo_n)]
+    barras = alt.Chart(d).transform_calculate(serie=f"'{rotulo}'").mark_bar(
+        cornerRadiusEnd=4, height={"band": 0.7}).encode(
+        y=y, x=alt.X("pct_c:Q", title="% das matrículas", axis=alt.Axis(format=".0%")),
+        color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
+    traco = alt.Chart(d).transform_calculate(serie=f"'{rotulo_ref}'").mark_tick(thickness=2.5, size=18).encode(
+        y=y, x="pct_p:Q", color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
+    grafico(barras + traco, f"{titulo}: {rotulo.lower()} comparado à {rotulo_ref.lower()}",
+            altura=max(110, 30 * len(d) + 30), key=key)
 
 
 def faixas_campanha(inicio, fim, f: Filtros | None, cod_curso: str | None = None) -> alt.Chart | None:

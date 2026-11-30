@@ -26,6 +26,8 @@ paginas = {
                 help="Tudo sobre um curso: lançamento, evolução, picos e vales de procura, público e trajetória dos alunos."),
         st.Page("app_pages/conteudistas.py", title="Conteudistas", icon=":material/handshake:",
                 help="Parceiros que produzem os cursos: volume, crescimento (YoY/MoM), perfil do público e penetração."),
+        st.Page("app_pages/esplanada.py", title="Esplanada", icon=":material/account_balance:",
+                help="Servidores do Executivo Federal: adesão por órgão (SIAPE), cursos e temas mais e menos procurados."),
         st.Page("app_pages/publico.py", title="Perfil do público", icon=":material/groups:",
                 help="Demografia dos alunos, comparação com o Censo 2022, conclusão por grupo e fidelização."),
         st.Page("app_pages/geografia.py", title="Geografia e alcance", icon=":material/map:",

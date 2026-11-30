@@ -101,7 +101,8 @@ with st.container(border=True):
     st.subheader("Conclusão e desistência por grupo")
     dims = {"Sexo": "sexo", "Faixa etária": "faixa_etaria", "Cor/raça": "raca", "Deficiência": "CASE WHEN deficiencia = 'Nenhuma' THEN 'Sem deficiência' WHEN deficiencia IS NULL THEN NULL ELSE 'Com deficiência' END",
             "Região": "regiao", "Vínculo": "vinculo", "Esfera": "esfera", "Porte do município": "porte_municipio",
-            "PIB per capita do município": "'Quintil ' || quintil_pib_pc::VARCHAR"}
+            "PIB per capita do município": "'Quintil ' || quintil_pib_pc::VARCHAR",
+            "Acesso digital do município": "faixa_digital"}
     escolha = st.segmented_control("Grupo", list(dims), default="Faixa etária", key="pb_eq_dim", required=True)
     eq = nc.q(f"""SELECT {dims[escolha]} AS grupo, count(*) FILTER (WHERE {nc.FINALIZADA}) AS encerradas,
                          avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA}) AS conclusao,

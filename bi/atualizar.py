@@ -6,7 +6,7 @@ Uso:
     python bi/atualizar.py --forcar   # recarrega mesmo que o arquivo não tenha mudado
     python bi/atualizar.py --arquivo caminho.rar   # carrega um arquivo já baixado
     python bi/atualizar.py --reprocessar  # refaz IBGE/colunas analíticas sem baixar nada
-    python bi/atualizar.py --referencias  # atualiza só catálogo de cursos e tabelas IBGE (segundos)
+    python bi/atualizar.py --referencias  # atualiza catálogo, IBGE, INEP e SIAPE (sem recarregar matrículas)
 
 Observações:
 - O arquivo publicado tem extensão .rar, mas é um ZIP64 contendo um único CSV (separador "|").
@@ -15,6 +15,8 @@ Observações:
 - A base nova é montada em um arquivo temporário e só substitui a atual se tudo der certo.
 - Conteudistas: grafias padronizadas por ``conteudistas_padronizacao.csv``; em curso que tem a Enap e
   um parceiro, prevalece o parceiro (com mais de um, o de mais matrículas). O nome original fica em ``conteudista_original``.
+- Referências externas: IBGE (``ibge.py``), catálogo (``catalogo.py``), acesso digital das escolas públicas por
+  município (Censo Escolar/INEP, ``inep.py``) e servidores do Executivo Federal por órgão (SIAPE, ``siape.py``).
 """
 from __future__ import annotations
 
@@ -366,11 +368,12 @@ SELECT
     CASE WHEN esfera IS NOT NULL OR poder IS NOT NULL OR instituicao IS NOT NULL
          THEN 'Servidor público' ELSE 'Sem vínculo informado' END AS vinculo,
     coalesce(u.regiao, CASE WHEN uf_pessoa IS NULL THEN 'Não informada' ELSE 'Exterior/outros' END) AS regiao,
-    m.cod_ibge, m.porte AS porte_municipio, m.quintil_pib_pc,
+    m.cod_ibge, m.porte AS porte_municipio, m.quintil_pib_pc, d.faixa_digital,
     row_number() OVER (PARTITION BY codigo_pessoa ORDER BY dt_matricula, cod_matricula) AS ordem_pessoa
 FROM base
 LEFT JOIN ibge_uf u ON u.uf = base.uf_pessoa
 LEFT JOIN ibge_municipio m ON m.uf = base.uf_pessoa AND m.chave_nome = {norm_base}
+LEFT JOIN acesso_digital_municipio d ON d.cod_ibge = m.cod_ibge
 ORDER BY dt_matricula;
 """
 
@@ -408,6 +411,59 @@ def montar_ibge(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None:
                                 arq_raca=sql_path("raca_uf_censo2022.csv"), capitais=",".join(map(str, CAPITAIS))))
 
 
+def montar_acesso_digital(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None:
+    """Tabela ``acesso_digital_municipio`` (Censo Escolar/INEP, ver ``inep.py``). Sem o arquivo, fica vazia."""
+    import inep  # mesmo diretório
+    if baixar:
+        try:
+            inep.atualizar(log=log.info)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Censo Escolar (INEP) indisponível; acesso digital mantido do cache: %s", e)
+    if inep.ARQ.exists():
+        con.execute(f"""CREATE OR REPLACE TABLE acesso_digital_municipio AS
+                        SELECT * FROM read_csv('{inep.ARQ.as_posix()}', header=true)""")
+    else:
+        log.warning("Sem dados de acesso digital (data/inep): a faixa digital fica vazia.")
+        con.execute("""CREATE OR REPLACE TABLE acesso_digital_municipio (cod_ibge BIGINT, escolas BIGINT, alunos BIGINT,
+                       pct_internet_alunos DOUBLE, pct_banda_larga DOUBLE, pct_computador_alunos DOUBLE,
+                       pct_laboratorio DOUBLE, indice_digital DOUBLE, faixa_digital VARCHAR, ano_censo BIGINT)""")
+
+
+def montar_orgaos(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None:
+    """
+    Tabelas da página Esplanada (ver ``siape.py``): ``siape_orgao`` (servidores do Executivo Federal por órgão, com
+    a natureza do órgão) e ``orgao_correspondencia`` (instituição informada na EVG → órgão). Exige ``matriculas``.
+    """
+    import pandas as pd
+
+    import siape  # mesmo diretório
+    if baixar:
+        try:
+            siape.atualizar(log=log.info)
+        except Exception as e:  # noqa: BLE001
+            log.warning("SIAPE indisponível; servidores por órgão mantidos do cache: %s", e)
+    if siape.ARQ.exists():
+        org = pd.read_csv(siape.ARQ, dtype={"cod_org": str})
+    else:
+        log.warning("Sem dados do SIAPE (data/siape): a adesão por órgão fica vazia.")
+        org = pd.DataFrame({"cod_org": pd.Series(dtype=str), "orgao": pd.Series(dtype=str),
+                            "orgao_superior": pd.Series(dtype=str), "servidores": pd.Series(dtype="int64"),
+                            "referencia": pd.Series(dtype=str)})
+    org = siape.consolidar(siape.no_escopo(org))
+    org["tipo_orgao"] = org.orgao.map(siape.tipo_orgao) if len(org) else pd.Series(dtype=str)
+    inst = [r[0] for r in con.execute("""SELECT DISTINCT instituicao FROM matriculas
+                                         WHERE esfera = 'Federal' AND poder = 'Executivo' AND instituicao IS NOT NULL""").fetchall()]
+    corr = siape.casar_orgaos(inst, org, siape.ler_aliases())
+    con.register("org_df", org)
+    con.register("corr_df", corr)
+    con.execute("CREATE OR REPLACE TABLE siape_orgao AS SELECT * FROM org_df")
+    con.execute("CREATE OR REPLACE TABLE orgao_correspondencia AS SELECT * FROM corr_df")
+    con.unregister("org_df")
+    con.unregister("corr_df")
+    ok = int(corr.cod_org.notna().sum())
+    log.info("Esplanada: %s de %s instituições federais ligadas a órgãos do SIAPE", ok, len(corr))
+
+
 def montar_catalogo(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None:
     """Baixa (se ``baixar``) e carrega o catálogo de cursos; cria ``catalogo``, a ligação ``curso_catalogo`` (pelo nome normalizado) e a visão ``cursos_completo``. Exige ``dim_curso`` já criada."""
     import catalogo  # mesmo diretório
@@ -433,7 +489,10 @@ def montar_catalogo(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None
 
 
 def atualizar_referencias() -> None:
-    """Atualiza catálogo e tabelas do IBGE direto na base atual (sem recarregar as matrículas)."""
+    """
+    Atualiza catálogo, IBGE, acesso digital (INEP) e servidores por órgão (SIAPE) direto na base atual, sem
+    recarregar as matrículas. A faixa digital gravada em cada matrícula só muda na próxima carga ou no --reprocessar.
+    """
     if not DB.exists():
         return
     con = None
@@ -450,7 +509,9 @@ def atualizar_referencias() -> None:
         return
     try:
         montar_ibge(con, baixar=False)
+        montar_acesso_digital(con)
         montar_catalogo(con)
+        montar_orgaos(con)
         con.execute("CHECKPOINT")
     finally:
         con.close()
@@ -530,10 +591,12 @@ def carregar(csv: Path, data_arquivo: str, etag: str | None) -> None:
         raise RuntimeError(f"Carga suspeita: {linhas} de {fisicas} linhas lidas. Base atual mantida.")
 
     montar_ibge(con)
+    montar_acesso_digital(con)
     tratar_conteudistas(con, "matriculas_bruta")
     enriquecer(con, "matriculas_bruta")
     con.execute("DROP TABLE matriculas_bruta")
     montar_catalogo(con)
+    montar_orgaos(con)
     con.execute("""INSERT INTO historico_cargas
                    SELECT ?, ?, ?, ?, (SELECT max(dt_matricula) FROM matriculas), now()""",
                 [data_arquivo, etag, linhas, rejeitadas])
@@ -563,10 +626,12 @@ def reprocessar() -> None:
     con.execute(f"CREATE TABLE matriculas_bruta AS SELECT {colunas} FROM antigo.matriculas")
     con.execute("DETACH antigo")
     montar_ibge(con)
+    montar_acesso_digital(con)
     tratar_conteudistas(con, "matriculas_bruta")
     enriquecer(con, "matriculas_bruta")
     con.execute("DROP TABLE matriculas_bruta")
     montar_catalogo(con)
+    montar_orgaos(con)
     con.execute("CHECKPOINT")
     con.close()
     _trocar_base()

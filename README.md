@@ -22,8 +22,9 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 | **Ranking de cursos** | Ranking completo com YoY e MoM, concentração (Pareto), catálogo (eixos, ano de lançamento, avaliação × conclusão, cursos sem procura) e atalho para a análise de cada curso |
 | **Análise de curso** | Tudo sobre um curso: ficha (lançamento, catálogo, inscrições), posição no ranking, YoY e MoM, evolução de matrículas e conclusão desde o lançamento, meses e dias de maior e menor procura, sazonalidade, horários, público e conclusão por grupo comparados à plataforma, mapa por UF, cursos feitos antes e depois, turmas |
 | **Conteudistas** | Ranking dos parceiros (volume, YoY, MoM, alcance, perfil), volume × crescimento, concentração ao longo dos anos, perfil do público e penetração regional por parceiro, detalhe de cada conteudista |
+| **Esplanada** | Servidores do Poder Executivo Federal: adesão por órgão (servidores com matrícula ÷ servidores no SIAPE), maior e menor adesão, adesão por natureza do órgão e por pasta, cursos e temáticas mais e menos procurados (índice de preferência vs a Escola), perfil, participação mensal e detalhe de cada órgão |
 | **Perfil do público** | Pirâmide etária, cor/raça × Censo 2022, conclusão por grupo (equidade), servidores, deficiência, fidelização |
-| **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, oportunidades por município |
+| **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, **acesso digital dos municípios** (Censo Escolar/INEP), oportunidades por município |
 | **Pontos de atenção** | Verificações automáticas: problemas de qualidade da base (dias sem registro, campos vazios, datas incoerentes, cadastros divergentes, colisões de códigos) e oportunidades (conclusão baixa, equidade, estados e municípios com baixa penetração, quedas, retenção), com prioridade, recomendação e relatório para e-mail |
 | **Efeito de campanhas** | Linha de base por dia da semana, teste placebo e participação no total |
 | **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura; fontes, histórico de cargas, qualidade e dias anômalos |
@@ -103,6 +104,7 @@ bi/
   campanha.py          método de efeito de campanhas
   atualizar.py         pipeline diário
   ibge.py, catalogo.py coleta dos dados de referência
+  inep.py, siape.py   acesso digital (Censo Escolar) e servidores federais por órgão (SIAPE)
   config.py            caminhos e modo offline (variáveis de ambiente)
   assets/              logotipos
 .streamlit/config.toml tema visual

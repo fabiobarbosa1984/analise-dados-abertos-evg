@@ -48,6 +48,8 @@ flowchart LR
 | `bi/atualizar.py` | Pipeline: localizar, baixar, extrair, carregar, enriquecer, catálogo, histórico, troca atômica |
 | `bi/ibge.py` | Coleta e cache dos dados do IBGE |
 | `bi/catalogo.py` | Coleta do catálogo de cursos (CSV + API paginada) |
+| `bi/inep.py` | Acesso digital das escolas públicas por município (Microdados do Censo Escolar; cache 180 dias) |
+| `bi/siape.py` | Servidores do Executivo Federal por órgão (SIAPE/Portal da Transparência; cache 30 dias) e correspondência instituição → órgão |
 | `bi/campanha.py` | Método estatístico de efeito de campanhas (puro, sem Streamlit) |
 | `bi/nucleo.py` | Acesso à base, filtros, indicadores, formatação pt-BR, gráficos e mapas |
 | `bi/explicacoes.py` | Textos do botão "Como ler" de cada gráfico |

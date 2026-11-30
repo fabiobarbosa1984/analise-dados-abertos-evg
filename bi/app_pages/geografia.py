@@ -185,6 +185,40 @@ with st.container(border=True):
     st.caption("UFs acima da linha tracejada alcançam mais pessoas do que o esperado para o seu nível de renda; "
                "abaixo dela estão as maiores oportunidades.")
 
+# ----------------------------------------------------------------------------- acesso digital
+st.subheader(":material/wifi: Acesso digital dos municípios")
+ano_censo = nc.q1("SELECT max(ano_censo) AS a FROM acesso_digital_municipio").a
+dg = nc.acesso_digital_por_faixa(f)
+if dg.empty:
+    st.info("Sem dados de acesso digital (Censo Escolar/INEP) na base. Rode atualizar.bat --referencias.",
+            icon=":material/info:")
+else:
+    st.caption(f"Proxy da infraestrutura digital local: escolas públicas municipais e estaduais do município (Censo "
+               f"Escolar {ano_censo}, INEP), com internet para alunos, banda larga, computadores para alunos e "
+               "laboratório de informática. Os municípios estão em 5 faixas de mesmo tamanho pelo índice (0 a 100).")
+    a, b = st.columns(2)
+    with a, st.container(border=True, height="stretch"):
+        st.markdown("**Alunos por 100 mil habitantes, por faixa de acesso digital**")
+        nc.grafico_faixa_digital(dg, "geo_digital", altura=280)
+        st.caption(nc.frase_faixa_digital(dg))
+    with b, st.container(border=True, height="stretch"):
+        st.markdown("**Acesso digital × alcance, por UF**")
+        idx_uf = nc.q("""SELECT m.uf, sum(d.indice_digital * m.populacao) / sum(m.populacao) AS indice
+                         FROM ibge_municipio m JOIN acesso_digital_municipio d USING (cod_ibge) GROUP BY 1""")
+        sd = uf.merge(idx_uf, on="uf")
+        sd["ind_txt"] = sd.indice.map(lambda v: nc.n(v, 1))
+        pts = alt.Chart(sd).mark_circle(size=90, color=nc.TEAL, opacity=0.85, stroke="white", strokeWidth=1).encode(
+            x=alt.X("indice:Q", title="Índice de acesso digital médio da UF (ponderado pela população)",
+                    scale=alt.Scale(zero=False, padding=20)),
+            y=alt.Y("pes_100k:Q", title="Alunos por 100 mil hab."),
+            tooltip=[alt.Tooltip("uf_nome:N", title="UF"), alt.Tooltip("ind_txt:N", title="Índice digital"),
+                     alt.Tooltip("pen_txt:N", title="Alunos/100 mil hab.")])
+        rot = pts.mark_text(dx=10, align="left", fontSize=11).encode(text="uf:N")
+        tend = pts.transform_regression("indice", "pes_100k").mark_line(strokeDash=[4, 4], color=nc.CINZA, opacity=0.8)
+        nc.grafico(tend + pts + rot, "Relação entre o acesso digital das escolas públicas e o alcance das UFs",
+                   altura=300, key="geo_digital_uf")
+        st.caption("Abaixo da linha: UFs que alcançam menos do que o esperado para a sua infraestrutura digital.")
+
 # ----------------------------------------------------------------------------- municípios
 st.subheader("Municípios")
 opcoes_uf = sorted(uf.uf.tolist())
@@ -195,20 +229,33 @@ cod_uf = int(ibge_uf.set_index("uf").loc[sel, "cod_uf"])
 wm, pm = f.where(ignorar=("ufs", "regioes"), extra="uf_pessoa = ?")
 mun = nc.q(f"""SELECT cod_ibge, count(*) AS mat, count(DISTINCT codigo_pessoa) AS pes FROM matriculas {wm}
                AND cod_ibge IS NOT NULL GROUP BY 1""", pm + [sel])
-base_mun = nc.q("SELECT cod_ibge, municipio, populacao, pib_per_capita, quintil_pib_pc, porte FROM ibge_municipio WHERE uf = ?", [sel])
+base_mun = nc.q("""SELECT cod_ibge, municipio, populacao, pib_per_capita, quintil_pib_pc, porte, d.indice_digital,
+                         d.faixa_digital FROM ibge_municipio LEFT JOIN acesso_digital_municipio d USING (cod_ibge)
+                  WHERE uf = ?""", [sel])
 mun = base_mun.merge(mun, on="cod_ibge", how="left").fillna({"mat": 0, "pes": 0})
 mun["pen"] = mun.pes / mun.populacao * 1e5
 mun["pen_txt"], mun["pes_txt"], mun["pop_txt"] = mun.pen.map(nc.n), mun.pes.map(nc.n), mun.populacao.map(nc.n)
+mun["dig_txt"] = mun.indice_digital.map(lambda v: nc.n(v, 1))
 media_uf = mun.pes.sum() / mun.populacao.sum() * 1e5
 
 a, b = st.columns([3, 2])
 with a, st.container(border=True, height="stretch"):
-    st.markdown(f"**Alunos por 100 mil habitantes · {sel}**")
+    c1, c2 = st.columns([3, 2], vertical_alignment="center")
+    c1.markdown(f"**Municípios · {sel}**")
+    camada = c2.segmented_control("Mapa", ["Alunos/100 mil hab.", "Acesso digital"], default="Alunos/100 mil hab.",
+                                  key="geo_mapa_mun_camada", required=True, label_visibility="collapsed")
     mapa_mun = mun.assign(pen_cap=mun.pen.clip(upper=mun.pen.quantile(0.97)))
-    nc.grafico(nc.mapa(mapa_mun, "cod_ibge", "pen_cap", "Alunos/100 mil hab.", nivel="municipio", filtro_uf=cod_uf,
-                       tooltip=[("municipio", "Município"), ("pen_txt", "Alunos/100 mil hab."), ("pes_txt", "Alunos"),
-                                ("pop_txt", "População")]),
-               f"Mapa dos municípios de {sel} por alunos por 100 mil habitantes", altura=460, key="geo_mapa_mun")
+    dicas = [("municipio", "Município"), ("pen_txt", "Alunos/100 mil hab."), ("pes_txt", "Alunos"),
+             ("pop_txt", "População"), ("dig_txt", "Índice de acesso digital")]
+    if camada == "Acesso digital":
+        nc.grafico(nc.mapa(mapa_mun, "cod_ibge", "indice_digital", "Índice de acesso digital (0 a 100)",
+                           nivel="municipio", filtro_uf=cod_uf, tooltip=dicas, formato=",.0f"),
+                   f"Mapa dos municípios de {sel} pelo índice de acesso digital das escolas públicas", altura=460,
+                   key="geo_mapa_mun_digital")
+    else:
+        nc.grafico(nc.mapa(mapa_mun, "cod_ibge", "pen_cap", "Alunos/100 mil hab.", nivel="municipio", filtro_uf=cod_uf,
+                           tooltip=dicas),
+                   f"Mapa dos municípios de {sel} por alunos por 100 mil habitantes", altura=460, key="geo_mapa_mun")
     st.caption(f"Média da UF: {nc.n(media_uf)} alunos por 100 mil hab. "
                f"{nc.n((mun.pes == 0).sum())} municípios sem nenhum aluno no período. "
                "Escala limitada no percentil 97 para destacar diferenças.")
@@ -232,10 +279,13 @@ with b, st.container(border=True, height="stretch"):
 
 with st.expander(f"Todos os municípios de {sel}"):
     st.dataframe(mun.sort_values("pen", ascending=False), hide_index=True, key="geo_mun_todos", alt="Tabela de municípios",
-                 column_order=["municipio", "populacao", "porte", "quintil_pib_pc", "pib_per_capita", "mat", "pes", "pen"],
+                 column_order=["municipio", "populacao", "porte", "quintil_pib_pc", "pib_per_capita", "faixa_digital",
+                               "indice_digital", "mat", "pes", "pen"],
                  column_config={"municipio": "Município", "populacao": st.column_config.NumberColumn("População", format="localized"),
                                 "porte": "Porte", "quintil_pib_pc": st.column_config.NumberColumn("Quintil PIB", format="%d"),
                                 "pib_per_capita": st.column_config.NumberColumn("PIB per capita", format="R$ %,.0f"),
+                                "faixa_digital": "Acesso digital",
+                                "indice_digital": st.column_config.NumberColumn("Índice digital", format="%.1f"),
                                 "mat": st.column_config.NumberColumn("Matrículas", format="localized"),
                                 "pes": st.column_config.NumberColumn("Alunos", format="localized"),
                                 "pen": st.column_config.NumberColumn("Alunos/100 mil", format="%.0f")})

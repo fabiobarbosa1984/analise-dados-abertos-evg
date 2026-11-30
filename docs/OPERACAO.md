@@ -46,6 +46,8 @@ catálogo de cursos é renovado (segundos).
 | `python bi/atualizar.py --referencias` | Atualiza só catálogo e tabelas do IBGE na base atual (segundos) |
 | `python bi/ibge.py --forcar` | Renova o cache do IBGE (normalmente automático a cada 90 dias) |
 | `python bi/catalogo.py` | Baixa o catálogo de cursos |
+| `python bi/inep.py --forcar` | Renova o acesso digital por município (Censo Escolar mais recente; ~35 MB, automático a cada 180 dias) |
+| `python bi/siape.py --forcar` | Renova os servidores por órgão (SIAPE do mês mais recente; ~85 MB, automático a cada 30 dias). Só as contagens por órgão ficam em disco |
 
 ## Variáveis de ambiente
 

@@ -1,0 +1,34 @@
+instituicao;orgao_siape
+# Correspondência manual: instituição como o aluno informa na EVG ; órgão de exercício como aparece no SIAPE
+# (nome exato ou código). Use "-" para marcar que a instituição não tem órgão correspondente no SIAPE.
+# Unidades internas são somadas ao órgão a que pertencem (a adesão é medida por órgão do SIAPE).
+Receita Federal do Brasil;MINISTERIO DA FAZENDA
+Procuradoria-Geral da Fazenda Nacional;MINISTERIO DA FAZENDA
+Secretaria do Tesouro Nacional;MINISTERIO DA FAZENDA
+Secretaria de Orçamento Federal;MINISTERIO DO PLANEJAMENTO E ORCAMENTO
+Fundação Nacional dos Povos Indígenas;Fundação Nacional do Índio
+Fundação Universidade do Amazonas;Fundação Universidade Federal do Amazonas
+Agência Brasileira de Cooperação;Ministério das Relações Exteriores
+Instituto Rio Branco;Ministério das Relações Exteriores
+Departamento Penitenciário Nacional.;Ministério da Justiça e Segurança Pública
+Casa Civil da Presidência da República;Presidência da República
+Secretaria-Geral da Presidência da República;Presidência da República
+Gabinete de Segurança Institucional da Presidência da República;Presidência da República
+Secretaria de Governo da Presidência da República;Presidência da República
+Gabinete Pessoal do Presidente da República;Presidência da República
+Assessoria Especial do Presidente da República;Presidência da República
+Secretaria de Administração da Secretaria-Geral da Presidência da República (Comissão de Ética Pública);Presidência da República
+Comissão de Ética Pública;Presidência da República
+Ministério do Meio Ambiente e Mudança do Clima;MINISTERIO DO MEIO AMBIENTE
+Instituto Nacional de Pesquisas Espaciais;Ministério da Ciência, Tecnologia, Inovações e Comunicações
+Centro Nacional de Monitoramento e Alerta de Desastres Naturais;Ministério da Ciência, Tecnologia, Inovações e Comunicações
+Escola Superior da AGU;ADVOCACIA-GERAL DA UNIAO
+Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira;Instituto Nacional de Estudos e Pesquisas Educacionais
+Escola Nacional de Ciências Estatísticas;Fundação Instituto Brasileiro de Geografia e Estatística
+Secretaria Especial da Micro e Pequena Empresa;MIN EMPREEND MICROEMP EMP PEQUENO PORTE
+Secretaria Nacional de Políticas para as Mulheres;MINISTERIO DAS MULHERES
+Departamento Nacional de Produção Mineral;Agência Nacional de Mineração
+Ministério da Economia;-
+Banco Central do Brasil;-
+Departamento de Polícia Rodoviária Federal;-
+Polícia Federal;-

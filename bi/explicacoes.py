@@ -324,7 +324,7 @@ ou **MoM** (vs o mês imediatamente anterior). Barras teal são altas; laranja, 
 sinal são normais (sazonalidade); procure padrões que se repetem ou desvios fora do comum. O mês corrente, ainda
 incompleto, não aparece.
 """
-for _p in ("vg", "sx", "ct", "cu"):
+for _p in ("vg", "sx", "ct", "cu", "es"):
     TEXTOS[f"{_p}_cmp_tab"] = _CMP_TAB
     TEXTOS[f"{_p}_cmp_mensal"] = _CMP_MENSAL
 
@@ -545,5 +545,124 @@ escuro, mais matrículas no mês.
 mês como % do maior mês daquele curso, revelando quando cada um teve seus picos, mesmo os menores.
 """,
 })
-for _d in ("faixa_etaria", "raca", "regiao", "esfera", "porte_municipio", "sexo"):
+for _d in ("faixa_etaria", "raca", "regiao", "esfera", "porte_municipio", "sexo", "faixa_digital"):
     TEXTOS[f"cu_dist_{_d}"] = _DIST
+
+# ---------------------------------------------------------------------- acesso digital (INEP)
+_DIGITAL = ("**Acesso digital do município** (proxy): entre as escolas públicas municipais e estaduais do município "
+            "(Censo Escolar, INEP), a fração dos alunos em escolas com internet para os alunos, banda larga, "
+            "computadores para os alunos e laboratório de informática. O **índice** (0 a 100) é a média dessas quatro "
+            "frações; os 5.570 municípios ficam em **5 faixas de mesmo tamanho** (quintis), de Muito baixo a Muito alto.")
+TEXTOS.update({
+    "geo_digital": f"""
+**O que mostra:** alunos distintos do período por 100 mil habitantes, em cada faixa de acesso digital do município
+de residência.
+
+{_DIGITAL}
+
+**Como ler:** uma escada crescente indica que a Escola chega menos onde a infraestrutura digital é pior. As escolas
+são um *proxy*: medem a infraestrutura pública local, não o acesso de cada domicílio. No tooltip, a participação da
+faixa nos alunos e na população e a taxa de conclusão.
+""",
+    "sx_digital": f"""
+**O que mostra:** penetração (alunos por 100 mil habitantes) por faixa de acesso digital do município.
+
+{_DIGITAL}
+""",
+    "geo_digital_uf": f"""
+**O que mostra:** cada ponto é uma UF: índice médio de acesso digital dos seus municípios (ponderado pela população)
+× alunos por 100 mil habitantes. A linha tracejada é a tendência.
+
+{_DIGITAL}
+
+**Como ler:** UFs abaixo da linha alcançam menos do que o esperado para a sua infraestrutura digital: há espaço para
+crescer com divulgação e parcerias, mesmo sem mudar a conectividade.
+""",
+    "geo_mapa_mun_digital": f"""
+**O que mostra:** o índice de acesso digital de cada município da UF escolhida (0 a 100; mais escuro = melhor).
+
+{_DIGITAL}
+
+Compare com o mapa de alunos por 100 mil hab. (mesmo seletor): municípios claros nos dois mapas são os de maior
+desafio; claros só no de alunos têm infraestrutura e ainda pouca procura.
+""",
+})
+TEXTOS["cu_dist_faixa_digital"] = TEXTOS["cu_dist_faixa_etaria"] + "\n" + _DIGITAL
+
+# ---------------------------------------------------------------------- esplanada
+_ADESAO = ("**Adesão** = servidores distintos com matrícula no período ÷ servidores do órgão no SIAPE (Portal da "
+           "Transparência; sem temporários, residentes e Mais Médicos). A instituição é a informada pelo aluno no "
+           "cadastro da Escola e pode estar desatualizada (servidor que mudou de órgão). Depende do tamanho do período: "
+           "compare órgãos sempre no mesmo período.")
+TEXTOS.update({
+    "es_ranking": f"""
+**O que mostra:** todos os órgãos do Executivo Federal no SIAPE, inclusive os sem nenhum servidor matriculado.
+
+- {_ADESAO}
+- **Matrículas por servidor**: intensidade de uso (inclui quem fez vários cursos).
+- **YoY**: servidores com matrícula no período vs as mesmas datas do ano anterior.
+- **Pasta**: o ministério ao qual o órgão é vinculado (para os ministérios, ele mesmo).
+
+Unidades internas informadas pelos alunos (ex.: Receita Federal, Tesouro) somam no órgão do SIAPE a que pertencem.
+""",
+    "es_mais": f"""
+**O que mostra:** os 15 órgãos com maior adesão entre os que têm ao menos 100 servidores, coloridos pela natureza.
+
+{_ADESAO}
+""",
+    "es_menos": f"""
+**O que mostra:** os 15 órgãos com menor adesão entre os que têm ao menos 100 servidores (inclui os sem nenhum
+matriculado). São os candidatos naturais a ações de divulgação junto às áreas de gestão de pessoas.
+
+{_ADESAO}
+""",
+    "es_dispersao": f"""
+**O que mostra:** cada ponto é um órgão: número de servidores (escala log) × adesão. A linha tracejada é a adesão
+média do Executivo Federal.
+
+**Como ler:** pontos à direita e abaixo da linha são órgãos grandes com adesão baixa, onde uma ação de divulgação
+alcança mais pessoas. {_ADESAO}
+""",
+    "es_tipos": f"""
+**O que mostra:** adesão somando os órgãos de cada natureza: ministérios e órgãos da Presidência, autarquias e
+fundações, agências reguladoras, universidades e institutos federais (classificação pelo nome do órgão).
+
+{_ADESAO}
+""",
+    "es_pastas": f"""
+**O que mostra:** adesão por pasta: cada ministério somado às autarquias, fundações e agências vinculadas a ele
+(pastas com ao menos 300 servidores). {_ADESAO}
+""",
+    "es_cursos": """
+**O que mostra:** os 15 cursos com mais matrículas de servidores do Executivo Federal no período. No tooltip, o
+**índice de preferência** (fatia do curso no Executivo Federal ÷ fatia do curso na Escola inteira) e quantos órgãos
+tiveram matrículas no curso.
+""",
+    "es_cursos_tab": """
+**Característicos da Esplanada:** cursos com volume relevante (10% maiores no Executivo Federal) e maior índice de
+preferência: temas que interessam mais aos servidores federais do que ao público geral.
+
+**Pouco procurados pela Esplanada:** entre os 50 cursos mais procurados da Escola, os de menor índice: populares no
+público geral, mas pouco usados pelo Executivo Federal (oportunidade ou simples diferença de público).
+""",
+    "es_tematicas": """
+**O que mostra:** a distribuição das matrículas por temática: barras = servidores do Executivo Federal; traço = Escola
+inteira, no mesmo período e filtros.
+
+**Como ler:** barra além do traço = tema mais procurado pela Esplanada do que pelo público geral.
+""",
+    "es_perfil": """
+**O que mostra:** o perfil das matrículas do Executivo Federal (barras) comparado ao da Escola inteira (traço), por
+faixa etária, sexo ou região de residência.
+""",
+    "es_participacao": """
+**O que mostra:** a fatia das matrículas da Escola feitas por servidores do Executivo Federal, mês a mês (36 meses).
+
+**Como ler:** subida = os servidores federais crescem mais (ou caem menos) que o público geral. Picos costumam vir de
+capacitações obrigatórias ou campanhas internas dos órgãos.
+""",
+    "es_org_mensal": """
+**O que mostra:** as matrículas mensais dos servidores do órgão escolhido nos últimos 24 meses. No tooltip, os
+servidores distintos de cada mês.
+""",
+})

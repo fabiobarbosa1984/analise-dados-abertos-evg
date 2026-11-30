@@ -631,8 +631,47 @@ def o_concentracao(f: nc.Filtros, ref: dt.date) -> Ponto | None:
                  "mesmo eixo.", c.head(10)[["curso", "matriculas", "participacao"]])
 
 
-OPORTUNIDADES = [o_conclusao, o_equidade, o_penetracao_uf, o_municipios, o_quedas_cursos, o_quedas_conteudistas,
-                 o_retencao, o_avaliacao, o_catalogo_ocioso, o_concentracao]
+def o_acesso_digital(f: nc.Filtros, ref: dt.date) -> Ponto | None:
+    """
+    Alcance nos municípios de acesso digital muito baixo (Censo Escolar/INEP) comparado aos de acesso muito alto;
+    exemplos: municípios com 20 mil habitantes ou mais nas duas faixas mais baixas, pelo potencial de novos alunos.
+    """
+    if f.digitais:
+        return None
+    dg = nc.acesso_digital_por_faixa(f)
+    if len(dg) < 5 or not dg.alcance.iloc[-1]:
+        return None
+    titulo = "Municípios com baixo acesso digital"
+    razao = dg.alcance.iloc[0] / dg.alcance.iloc[-1]
+    if razao >= 0.8:
+        return _ok("acesso_digital", OPORTUNIDADE, titulo,
+                   f"O alcance nos municípios de acesso digital muito baixo é {nc.pct(razao, 0)} do observado nos de "
+                   "acesso muito alto: diferença pequena.")
+    w, par = f.where(extra="cod_ibge IS NOT NULL")
+    alunos = nc.q(f"SELECT cod_ibge, count(DISTINCT codigo_pessoa) AS alunos FROM matriculas {w} GROUP BY 1", par)
+    wg, pg = nc._where_geo(f)
+    cond = (wg + " AND " if wg else "WHERE ") + "d.faixa_digital IN ('1. Muito baixo', '2. Baixo') AND m.populacao >= 20000"
+    ex = nc.q(f"""SELECT m.cod_ibge, m.municipio, m.uf, m.populacao, d.indice_digital, d.faixa_digital
+                  FROM ibge_municipio m JOIN acesso_digital_municipio d USING (cod_ibge) {cond}""", pg)
+    ex = ex.merge(alunos, on="cod_ibge", how="left").fillna({"alunos": 0})
+    media = dg.pes.sum() / dg.habitantes.sum() * 1e5
+    ex["por_100_mil"] = ex.alunos / ex.populacao * 1e5
+    ex["potencial"] = ((media - ex.por_100_mil).clip(lower=0) * ex.populacao / 1e5).round()
+    ex = ex.sort_values("potencial", ascending=False).head(40).drop(columns="cod_ibge")
+    b = dg.iloc[0]
+    return Ponto("acesso_digital", OPORTUNIDADE, "alta" if razao < 0.5 else "media", titulo,
+                 f"Nos municípios com acesso digital **muito baixo** o alcance é **{nc.pct(razao, 0)}** do observado nos "
+                 f"de acesso muito alto ({nc.n(b.alcance)} × {nc.n(dg.alcance.iloc[-1])} alunos por 100 mil hab.). "
+                 f"Eles têm {nc.pct(b.part_pop, 0)} da população e {nc.pct(b.part_alunos, 0)} dos alunos.",
+                 "A falta de conectividade e de equipamentos limita o acesso a cursos on-line justamente onde a "
+                 "capacitação do serviço público local costuma ser mais escassa.",
+                 "Priorizar esses municípios em parcerias com secretarias estaduais e municipais e escolas de governo "
+                 "(acesso em telecentros, escolas e unidades públicas), oferecer cursos leves para celular e "
+                 "acompanhar a evolução do alcance nas faixas mais baixas.", ex)
+
+
+OPORTUNIDADES = [o_conclusao, o_equidade, o_penetracao_uf, o_municipios, o_acesso_digital, o_quedas_cursos,
+                 o_quedas_conteudistas, o_retencao, o_avaliacao, o_catalogo_ocioso, o_concentracao]
 
 
 def executar(funcoes, *args) -> tuple[list[Ponto], list[tuple[str, str]]]:

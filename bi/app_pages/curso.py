@@ -404,7 +404,8 @@ with st.container(border=True):
 
 # ----------------------------------------------------------------------------- público
 DIMS = {"faixa_etaria": "Faixa etária", "raca": "Cor/raça", "regiao": "Região de residência",
-        "esfera": "Esfera (servidores)", "porte_municipio": "Porte do município", "sexo": "Sexo"}
+        "esfera": "Esfera (servidores)", "porte_municipio": "Porte do município", "sexo": "Sexo",
+        "faixa_digital": "Acesso digital do município"}
 ROTULOS = {"pct_fem": "Mulheres", "pct_negros": "Pretos e pardos", "pct_serv": "Servidores públicos",
            "pct_novos": "Primeiro curso na Escola", "pct_interior": "Moram fora das capitais",
            "pct_nne": "Norte e Nordeste", "pct_pequenos": "Municípios até 100 mil hab.",
@@ -413,22 +414,7 @@ ROTULOS = {"pct_fem": "Mulheres", "pct_negros": "Pretos e pardos", "pct_serv": "
 
 def barras_vs(d: pd.DataFrame, titulo: str, key: str, ordem: list | None = None) -> None:
     """Barras = este curso; traço = plataforma (mesma categoria)."""
-    d = d.assign(c_txt=d.pct_c.map(nc.pct), p_txt=d.pct_p.map(nc.pct), dif_txt=(d.pct_c - d.pct_p).map(nc.pp),
-                 n_txt=d.n_c.map(nc.n))
-    ordem = ordem or d.sort_values("pct_c", ascending=False).cat.tolist()
-    y = alt.Y("cat:N", sort=ordem, title=None, axis=alt.Axis(labelLimit=150, grid=False))
-    cores = alt.Scale(domain=["Este curso", "Plataforma"], range=[nc.TEAL, TEXTO])
-    tip = [alt.Tooltip("cat:N", title=titulo), alt.Tooltip("c_txt:N", title="Este curso"),
-           alt.Tooltip("p_txt:N", title="Plataforma"), alt.Tooltip("dif_txt:N", title="Diferença"),
-           alt.Tooltip("n_txt:N", title="Matrículas do curso")]
-    barras = alt.Chart(d).transform_calculate(serie="'Este curso'").mark_bar(
-        cornerRadiusEnd=4, height={"band": 0.7}).encode(
-        y=y, x=alt.X("pct_c:Q", title="% das matrículas", axis=alt.Axis(format=".0%")),
-        color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
-    traco = alt.Chart(d).transform_calculate(serie="'Plataforma'").mark_tick(thickness=2.5, size=18).encode(
-        y=y, x="pct_p:Q", color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
-    nc.grafico(barras + traco, f"{titulo}: matrículas do curso comparadas à plataforma",
-               altura=max(110, 30 * len(d) + 30), key=key)
+    nc.barras_comparadas(d, titulo, key, ordem, "Este curso", "Matrículas do curso")
 
 
 st.subheader(":material/groups: Quem faz o curso (período)")
@@ -497,7 +483,7 @@ else:
                     st.caption("Sem informação.")
                     continue
                 ordem = None
-                if col in ("faixa_etaria", "porte_municipio"):
+                if col in ("faixa_etaria", "porte_municipio", "faixa_digital"):
                     d = d.sort_values("cat")
                     d["cat"] = d.cat.str.replace(r"^\d\. ", "", regex=True)
                     ordem = d.cat.tolist()

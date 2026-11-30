@@ -49,7 +49,21 @@ Base analítica: `data/evg.duckdb` (DuckDB). Todas as tabelas são recriadas pel
 | `cod_ibge` | BIGINT | Código IBGE do município de residência (ligado pelo nome + UF; grafias antigas tratadas) |
 | `porte_municipio` | VARCHAR | Porte populacional do município (`1. Até 20 mil` … `4. Mais de 500 mil`) |
 | `quintil_pib_pc` | BIGINT | Quintil de PIB per capita do município (1 = 20% mais pobres … 5 = 20% mais ricos) |
+| `faixa_digital` | VARCHAR | Faixa de acesso digital do município (`1. Muito baixo` … `5. Muito alto`; ver `acesso_digital_municipio`) |
 | `ordem_pessoa` | BIGINT | Nº de ordem da matrícula na história da pessoa (1 = primeira matrícula = **novo aluno**) |
+
+## `acesso_digital_municipio`: acesso digital das escolas públicas (Censo Escolar/INEP)
+
+Escolas municipais e estaduais em funcionamento, por município (`cod_ibge`): `escolas`, `alunos` (matrículas da
+educação básica), frações dos alunos em escolas com internet para alunos (`pct_internet_alunos`), banda larga
+(`pct_banda_larga`), computador/notebook/tablet para alunos (`pct_computador_alunos`) e laboratório de informática
+(`pct_laboratorio`); `indice_digital` (média das quatro × 100), `faixa_digital` (quintil) e `ano_censo`.
+
+## `siape_orgao` e `orgao_correspondencia`: Executivo Federal (página Esplanada)
+
+`siape_orgao`: um registro por órgão de exercício no SIAPE (`cod_org`, `orgao`, `orgao_superior`, `servidores`,
+`referencia` = mês do cadastro, `tipo_orgao` = natureza). `orgao_correspondencia`: instituição informada na EVG →
+`cod_org`, com o `metodo` (`nome`, `semelhanca`, `manual` ou `sem correspondência`).
 
 ## `dim_curso`: um registro por curso da base de matrículas
 

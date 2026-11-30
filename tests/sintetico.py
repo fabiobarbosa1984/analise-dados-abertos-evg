@@ -6,7 +6,9 @@ Produz, numa pasta vazia, tudo o que o BI precisa para funcionar **sem internet*
 - ``AAAAMMDD_escolavirtual_dadosabertos_matriculas_utf8.rar``: um ZIP (como o arquivo real) com o CSV de
   matrículas no layout oficial (28 colunas, separador ``|``);
 - ``ibge/``: municípios com população e PIB, cor/raça do Censo e malhas GeoJSON (quadrados simples);
-- ``catalogo/``: catálogo de cursos (CSV oficial) e o complemento da API (slug, avaliação).
+- ``catalogo/``: catálogo de cursos (CSV oficial) e o complemento da API (slug, avaliação);
+- ``inep/``: acesso digital das escolas públicas por município (já agregado, como o produzido por ``inep.py``);
+- ``siape/``: servidores do Executivo Federal por órgão (já agregado, como o produzido por ``siape.py``).
 
 Os dados incluem, de propósito, os casos difíceis encontrados na base real:
 linha malformada, município com grafia antiga (``Açu``), município inexistente, município vazio,
@@ -49,6 +51,18 @@ MUNICIPIOS = [
     (1400605, "São Luiz do Anauá", "RR", "Roraima", "Norte", False, 8_000, 150_000),
     (2704302, "Maceió", "AL", "Alagoas", "Nordeste", True, 960_000, 25_000_000),
 ]
+# Órgãos do SIAPE (código, nome no SIAPE, órgão superior, servidores) e instituições como o aluno informa na EVG.
+# "Polícia Federal" não está no SIAPE publicado (fica sem adesão), como na base real.
+ORGAOS_SIAPE = [
+    ("36000", "Ministério da Saúde", "Sem informação", 5000),
+    ("57202", "Instituto Nacional do Seguro Social", "MINISTERIO DA PREVIDENCIA SOCIAL", 3000),
+    ("26999", "Universidade Federal de Teste", "Ministério da Educação", 2000),
+    ("46000", "MIN GESTAO E INOV EM SERV PUBLICOS", "Sem informação", 1500),
+]
+INSTITUICOES = ["Ministério da Saúde", "Instituto Nacional do Seguro Social", "Universidade Federal de Teste",
+                "Ministério da Gestão e da Inovação em Serviços Públicos", "Polícia Federal"]
+FAIXAS_DIGITAL = ["1. Muito baixo", "2. Baixo", "3. Médio", "4. Alto", "5. Muito alto"]
+
 REGIAO_SIGLA = {"Norte": "N", "Nordeste": "NE", "Sudeste": "SE", "Sul": "S", "Centro-Oeste": "CO"}
 
 # Como o município aparece na base de matrículas (inclui grafias antigas e casos sem correspondência)
@@ -90,6 +104,23 @@ def gerar(pasta: Path, semente: int = 42, pessoas: int = 400) -> dict:
     pasta = Path(pasta)
     (pasta / "ibge").mkdir(parents=True, exist_ok=True)
     (pasta / "catalogo").mkdir(parents=True, exist_ok=True)
+    (pasta / "inep").mkdir(parents=True, exist_ok=True)
+    (pasta / "siape").mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------------------------ INEP (acesso digital) e SIAPE
+    with open(pasta / "inep" / "acesso_digital_municipios.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["cod_ibge", "escolas", "alunos", "pct_internet_alunos", "pct_banda_larga", "pct_computador_alunos",
+                    "pct_laboratorio", "indice_digital", "faixa_digital", "ano_censo"])
+        for i, m in enumerate(MUNICIPIOS):
+            v = 0.3 + 0.07 * i
+            w.writerow([m[0], 10 + i, 1000 * (i + 1), v, min(1, v + 0.1), v, max(0, v - 0.2),
+                        round((v + min(1, v + 0.1) + v + max(0, v - 0.2)) / 4 * 100, 2), FAIXAS_DIGITAL[i // 2], 2024])
+    with open(pasta / "siape" / "servidores_por_orgao.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["cod_org", "orgao", "orgao_superior", "servidores", "referencia"])
+        for o in ORGAOS_SIAPE:
+            w.writerow([*o, "2026-09"])
 
     # ------------------------------------------------------------------ IBGE
     with open(pasta / "ibge" / "municipios.csv", "w", encoding="utf-8", newline="") as f:
@@ -198,6 +229,6 @@ def _linha(seq, ts, curso, sit, pessoa, sexo, idade, raca, uf, municipio, servid
         (ts + dt.timedelta(days=30)).strftime("%Y-%m-%d 23:59:59"), conteudista, tematica, sit, pessoa, sexo,
         str(idade), rnd.choice(["Nenhuma"] * 8 + ["Física", "Sensorial, Física"]), raca,
         rnd.choice(["BR"] * 19 + ["AO"]), uf, municipio,
-        "Universidade de Teste" if servidor else "", "Executivo" if servidor else "",
+        INSTITUICOES[seq % len(INSTITUICOES)] if servidor else "", "Executivo" if servidor else "",
         rnd.choice(["Federal", "Estadual", "Municipal"]) if servidor else "", "", "",
     ]
