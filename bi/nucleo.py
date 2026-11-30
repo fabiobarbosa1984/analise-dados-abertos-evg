@@ -138,8 +138,10 @@ def tem_catalogo() -> bool:
 
 
 # ============================================================================ filtros globais
-PERIODOS = ["Últimos 30 dias", "Últimos 90 dias", "Últimos 12 meses", "Ano atual", "Por ano",
-            "Personalizado", "Todo o histórico"]
+PERIODOS = ["Últimos 7 dias", "Últimos 30 dias", "Mês atual", "Últimos 90 dias", "Últimos 12 meses", "Ano atual",
+            "Por ano", "Personalizado", "Todo o histórico"]
+#: Período escolhido ao abrir o painel.
+PERIODO_PADRAO = "Últimos 12 meses"
 
 
 def intervalo_do_periodo(modo: str, ultimo: dt.date, primeiro: dt.date, anos: list[int] | None = None,
@@ -150,8 +152,12 @@ def intervalo_do_periodo(modo: str, ultimo: dt.date, primeiro: dt.date, anos: li
     >>> intervalo_do_periodo("Últimos 30 dias", dt.date(2026, 11, 27), dt.date(2006, 8, 1))
     (datetime.date(2026, 10, 29), datetime.date(2026, 11, 27))
     """
+    if modo == "Últimos 7 dias":
+        return ultimo - dt.timedelta(days=6), ultimo
     if modo == "Últimos 30 dias":
         return ultimo - dt.timedelta(days=29), ultimo
+    if modo == "Mês atual":
+        return ultimo.replace(day=1), ultimo
     if modo == "Últimos 90 dias":
         return ultimo - dt.timedelta(days=89), ultimo
     if modo == "Últimos 12 meses":
@@ -285,7 +291,8 @@ def barra_filtros() -> Filtros:
     v = versao_db()
     with st.sidebar:
         st.markdown("**Filtros**")
-        modo = st.selectbox("Período", PERIODOS, index=2, key="f_periodo")
+        modo = st.selectbox("Período", PERIODOS, index=PERIODOS.index(PERIODO_PADRAO), key="f_periodo",
+                            help="Mês atual: do dia 1º até o último dia completo da base.")
         anos: list[int] = []
         personalizado = None
         if modo == "Por ano":
@@ -862,7 +869,8 @@ def acabamento(chart: alt.TopLevelMixin, altura: int | None = None) -> alt.TopLe
         chart = chart.properties(height=altura)
     return chart.configure(locale=LOCALE, background="#FFFFFF").configure_axis(grid=True, gridOpacity=0.35, domain=False, tickSize=0,
                                                           labelPadding=6, titlePadding=8) \
-                .configure_view(stroke=None).configure_legend(orient="top", title=None)
+                .configure_view(stroke=None).configure_legend(orient="top", title=None) \
+                .configure_axisYDiscrete(labelOverlap=False)
 
 
 def grafico(chart: alt.TopLevelMixin, alt_text: str, altura: int | None = None, key: str | None = None):

@@ -68,6 +68,8 @@ truncados iguais, escalas) antes de dar por pronto.
 - Visual: paleta do `.streamlit/config.toml` e constantes `nc.TEAL`, `LARANJA`, `VIOLETA`, `CINZA`; sequencial em um
   tom, divergente com `nc.escala_divergente`; **nunca dois eixos y**; meses em barras usam eixo **ordinal**
   (`"mes:O"`), não temporal; rótulos com filtro de colisão; nomes longos encurtados **e únicos**.
+  Barras com poucas categorias levam o **valor escrito** (o usuário lê os números no recorte); para caber, use
+  `scale=alt.Scale(domain=[0, max * 1.15])`, nunca `padding` (cria eixo negativo sem sentido).
 - Números sempre com `nc.n` / `nc.pct` / `nc.pp` / `nc.compacto`; taxas variam em p.p.; base zero → vazio.
 - Lógica nova e testável vai para módulo puro (`analise_curso.py`, `atencao.py`, `siape.py`...) com teste em `tests/`.
 - Toda entrega atualiza: `CHANGELOG.md` (nova versão), `version` em `pyproject.toml`, `README.md` (tabela de

@@ -56,6 +56,8 @@ def abrir(pagina: str, filtros: dict) -> tuple[AppTest, float]:
                 break
             except Exception:  # noqa: BLE001 - o AppTest acusa erro quando o tipo não corresponde
                 continue
+        else:
+            raise SystemExit(f"filtro não aplicado: {chave}={valor!r} (chave ou valor inexistente)")
         at.run()
     return at, time.time() - t0
 

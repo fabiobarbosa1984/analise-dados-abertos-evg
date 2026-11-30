@@ -7,6 +7,8 @@ resumida, aparecem no botão **Como ler** de cada gráfico (texto em `bi/explica
 
 - **Período**: filtra pela data da inscrição (`dia_matricula`). O arquivo de dados abertos é gerado de
   madrugada, então o dia corrente está incompleto: o último dia analisado é sempre o **último dia completo**.
+- **Opções de período**: últimos 7, 30 ou 90 dias, mês atual (do dia 1º ao último dia completo), últimos 12 meses
+  (padrão), ano atual, por ano, personalizado e todo o histórico.
 - **Período anterior**: mesma duração, imediatamente antes. **Ano anterior**: mesmas datas, um ano antes.
   Para "últimos 12 meses", as duas comparações coincidem.
 - **Grupos incompletos**: em séries mensais/semanais, o primeiro grupo é omitido se o período começa no meio

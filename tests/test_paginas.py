@@ -26,6 +26,7 @@ CENARIOS = {
     "nordeste e mulheres": {"f_regioes": ["Nordeste"], "f_sexos": ["feminino"]},
     "eixo temático": {"f_periodo": "Todo o histórico", "f_eixos": ["Diversidade, Inclusão e Equidade"]},
     "30 dias + UF": {"f_periodo": "Últimos 30 dias", "f_ufs": ["DF"]},
+    "7 dias": {"f_periodo": "Últimos 7 dias"},
     "conteudista": {"f_conteudistas": ["CGU"]},
 }
 

@@ -81,12 +81,14 @@ with b, st.container(border=True, height="stretch"):
     comp["rotulo"] = comp.pct.map(nc.pct)
     ordem_r = ["Parda", "Branca", "Preta", "Indígena", "Amarela"]
     dom = ["Alunos EVG", "População (Censo 2022)"]
-    ch = alt.Chart(comp).mark_bar(cornerRadiusEnd=3, height={"band": 0.8}).encode(
+    base = alt.Chart(comp).encode(
         y=alt.Y("raca:N", sort=ordem_r, title=None), yOffset=alt.YOffset("fonte:N", sort=dom),
-        x=alt.X("pct:Q", title=None, axis=alt.Axis(format=".0%")),
-        color=alt.Color("fonte:N", scale=alt.Scale(domain=dom, range=[nc.TEAL, nc.CINZA]), title=None),
+        x=alt.X("pct:Q", title=None, axis=alt.Axis(format=".0%"), scale=alt.Scale(domain=[0, float(comp.pct.max()) * 1.12])),
         tooltip=[alt.Tooltip("raca:N", title="Cor/raça"), alt.Tooltip("fonte:N", title="Fonte"),
                  alt.Tooltip("rotulo:N", title="%")])
+    ch = base.mark_bar(cornerRadiusEnd=3, height={"band": 0.8}).encode(
+        color=alt.Color("fonte:N", scale=alt.Scale(domain=dom, range=[nc.TEAL, nc.CINZA]), title=None)) \
+        + base.mark_text(align="left", dx=3, fontSize=10).encode(text="rotulo:N")
     nc.grafico(ch, "Distribuição por cor ou raça dos alunos comparada à população do Censo 2022", altura=280, key="pb_raca")
     pv = comp.pivot_table(index="raca", columns="fonte", values="pct")
     if len(pv.columns) == 2:
@@ -113,6 +115,11 @@ with st.container(border=True):
     eq_l["taxa"] = eq_l.taxa.map({"conclusao": "Conclusão", "desistencia": "Desistência"})
     eq_l["rotulo"] = eq_l.v.map(nc.pct)
     dom = ["Conclusão", "Desistência"]
+    eq_l["rot0"] = eq_l.v.map(lambda x: nc.pct(x, 0))
+    base_eq = alt.Chart(eq_l).encode(
+        x=alt.X("grupo:N", title=None, axis=alt.Axis(labelAngle=0, labelLimit=140)), xOffset=alt.XOffset("taxa:N", sort=dom),
+        y=alt.Y("v:Q", title=None, axis=alt.Axis(format=".0%")))
+    valores = base_eq.mark_text(dy=-6, fontSize=10).encode(text="rot0:N")
     barras = alt.Chart(eq_l).mark_bar(cornerRadiusEnd=3, width={"band": 0.8}).encode(
         x=alt.X("grupo:N", title=None, axis=alt.Axis(labelAngle=0, labelLimit=140)), xOffset=alt.XOffset("taxa:N", sort=dom),
         y=alt.Y("v:Q", title=None, axis=alt.Axis(format=".0%")),
@@ -120,7 +127,8 @@ with st.container(border=True):
         tooltip=[alt.Tooltip("grupo:N", title=escolha), alt.Tooltip("taxa:N", title="Taxa"),
                  alt.Tooltip("rotulo:N", title="Valor"), alt.Tooltip("encerradas:Q", title="Matrículas encerradas", format=",.0f")])
     media = alt.Chart(pd.DataFrame({"y": [geral]})).mark_rule(strokeDash=[4, 4], color=nc.TEAL, opacity=0.6).encode(y="y:Q")
-    nc.grafico(barras + media, f"Taxas de conclusão e desistência por {escolha.lower()}", altura=300, key="pb_equidade")
+    nc.grafico(barras + valores + media, f"Taxas de conclusão e desistência por {escolha.lower()}", altura=300,
+               key="pb_equidade")
     if len(eq) > 1:
         melhor, pior = eq.loc[eq.conclusao.idxmax()], eq.loc[eq.conclusao.idxmin()]
         st.caption(f"Linha tracejada = conclusão média ({nc.pct(geral)}). Maior conclusão: **{melhor.grupo}** "
@@ -136,11 +144,16 @@ with a, st.container(border=True, height="stretch"):
                   FROM matriculas {w} AND vinculo = 'Servidor público' GROUP BY ALL""", p)
     dom_p = ["Executivo", "Judiciario", "Legislativo", "(não informado)"]
     ch = alt.Chart(ep).mark_bar(stroke="white", strokeWidth=1.5, cornerRadiusEnd=2).encode(
-        y=alt.Y("esfera:N", sort="-x", title=None), x=alt.X("n:Q", title="Pessoas", stack="zero", axis=alt.Axis(format=",.0f")),
+        y=alt.Y("esfera:N", sort="-x", title=None), x=alt.X("n:Q", title="Pessoas", stack="zero", axis=alt.Axis(format=",.0f"),
+                scale=alt.Scale(domain=[0, float(ep.groupby("esfera").n.sum().max()) * 1.15])),
         color=alt.Color("poder:N", scale=alt.Scale(domain=dom_p, range=[nc.TEAL, nc.LARANJA, nc.VIOLETA, nc.CINZA]), title=None),
         tooltip=[alt.Tooltip("esfera:N", title="Esfera"), alt.Tooltip("poder:N", title="Poder"),
                  alt.Tooltip("n:Q", title="Pessoas", format=",.0f")])
-    nc.grafico(ch, "Servidores públicos por esfera e poder", altura=220, key="pb_esfera")
+    tot_ep = ep.groupby("esfera", as_index=False).n.sum()
+    tot_ep["txt"] = tot_ep.n.map(nc.n)
+    total_txt = alt.Chart(tot_ep).mark_text(align="left", dx=4, fontSize=11).encode(
+        y=alt.Y("esfera:N", sort="-x"), x="n:Q", text="txt:N")
+    nc.grafico(ch + total_txt, "Servidores públicos por esfera e poder", altura=220, key="pb_esfera")
 with b, st.container(border=True, height="stretch"):
     st.subheader("Instituições com mais alunos")
     inst = nc.q(f"""SELECT instituicao, count(DISTINCT codigo_pessoa) AS pessoas, count(*) AS mat

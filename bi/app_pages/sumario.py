@@ -413,14 +413,23 @@ with b, st.container(border=True, height="stretch"):
         ge = pd.concat([ge.nlargest(5, "dif"), ge.nsmallest(5, "dif")]).drop_duplicates("eixo")
         ge["lado"] = np.where(ge.dif >= 0, "Mais mulheres que a média", "Menos mulheres que a média")
         ge["txt"] = ge.pct_f.map(nc.pct)
-        ch = alt.Chart(ge).mark_bar(cornerRadiusEnd=4, height={"band": 0.7}).encode(
-            y=alt.Y("eixo:N", sort="-x", title=None, axis=alt.Axis(labelLimit=200)),
-            x=alt.X("dif:Q", title="Diferença para a média (p.p.)", axis=alt.Axis(labelExpr="format(datum.value*100, '+.0f')")),
+        ge["rot"] = ge.apply(lambda r: f"{nc.pp(r.dif, 0)} ({nc.pct(r.pct_f, 0)})", axis=1)
+        ordem_e = ge.sort_values("dif", ascending=False).eixo.tolist()
+        y_e = alt.Y("eixo:N", sort=ordem_e, title=None, axis=alt.Axis(labelLimit=220))
+        x_e = alt.X("dif:Q", title="Diferença para a média (p.p.)", scale=alt.Scale(domain=[min(0, ge.dif.min()) * 1.6, max(0, ge.dif.max()) * 1.6], nice=False),
+                    axis=alt.Axis(labelExpr="format(datum.value*100, '+.0f')", tickCount=6))
+        base = alt.Chart(ge).encode(y=y_e, x=x_e, tooltip=[alt.Tooltip("eixo:N", title="Eixo"),
+                                                            alt.Tooltip("txt:N", title="% mulheres"),
+                                                            alt.Tooltip("pessoas:Q", title="Pessoas", format=",.0f")])
+        barras = base.mark_bar(cornerRadiusEnd=4, height={"band": 0.7}).encode(
             color=alt.Color("lado:N", scale=alt.Scale(domain=["Mais mulheres que a média", "Menos mulheres que a média"],
-                                                      range=[nc.LARANJA, nc.TEAL]), title=None),
-            tooltip=[alt.Tooltip("eixo:N", title="Eixo"), alt.Tooltip("txt:N", title="% mulheres"),
-                     alt.Tooltip("pessoas:Q", title="Pessoas", format=",.0f")])
-        nc.grafico(ch, "Eixos temáticos com mais e menos participação feminina", altura=300, key="sx_genero_eixo")
+                                                      range=[nc.LARANJA, nc.TEAL]), title=None))
+        txt_pos = base.transform_filter("datum.dif >= 0").mark_text(align="left", dx=4, fontSize=11).encode(text="rot:N")
+        txt_neg = base.transform_filter("datum.dif < 0").mark_text(align="right", dx=-4, fontSize=11).encode(text="rot:N")
+        nc.grafico(barras + txt_pos + txt_neg, "Eixos temáticos com mais e menos participação feminina", altura=320,
+                   key="sx_genero_eixo")
+        st.caption(f"Ao lado de cada barra: diferença para a média ({nc.pct(d['pct_mulheres'])} de mulheres) e, entre "
+                   "parênteses, o percentual de mulheres no eixo.")
     else:
         st.info("Catálogo de cursos indisponível nesta base.", icon=":material/info:")
 

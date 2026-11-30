@@ -360,7 +360,10 @@ with st.container(border=True):
             faixa = alt.Chart(saz).mark_rule(color=TEXTO, opacity=0.35).encode(x=xs, y="minimo:Q", y2="maximo:Q",
                                                                               tooltip=tip_s)
             cem = alt.Chart(pd.DataFrame({"y": [100]})).mark_rule(color=nc.CINZA).encode(y="y:Q")
-            nc.grafico(faixa + barras + cem, "Índice de sazonalidade das matrículas do curso por mês do ano",
+            base_s = alt.Chart(saz).encode(x=xs, y="indice:Q", text="txt:N")
+            valores = base_s.transform_filter("datum.indice >= 100").mark_text(dy=-6, fontSize=10) \
+                + base_s.transform_filter("datum.indice < 100").mark_text(dy=10, fontSize=10)
+            nc.grafico(faixa + barras + cem + valores, "Índice de sazonalidade das matrículas do curso por mês do ano",
                        altura=260, key="cu_sazonal")
             fortes = saz.nlargest(2, "indice").rotulo.tolist()
             fracos = saz.nsmallest(2, "indice").rotulo.tolist()

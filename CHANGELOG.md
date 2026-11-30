@@ -3,6 +3,16 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.1] - 2026-11-30
+
+### Adicionado
+- Períodos **Últimos 7 dias** e **Mês atual** no filtro da barra lateral.
+
+### Corrigido
+- Rótulos de categoria no eixo vertical nunca são omitidos (antes, com pouco espaço, o Vega mostrava um sim, outro
+  não). Valores escritos nas barras de "Onde as mulheres estão mais e menos presentes", cor/raça × Censo, conclusão
+  e desistência por grupo, servidores por esfera (total) e sazonalidade do curso.
+
 ## [1.5.0] - 2026-11-29
 
 ### Adicionado

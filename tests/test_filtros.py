@@ -11,6 +11,8 @@ ULT, PRI = dt.date(2026, 11, 27), dt.date(2006, 8, 1)
 
 @pytest.mark.parametrize("modo,esperado", [
     ("Últimos 30 dias", (dt.date(2026, 10, 29), ULT)),
+    ("Últimos 7 dias", (dt.date(2026, 11, 21), ULT)),
+    ("Mês atual", (dt.date(2026, 11, 1), ULT)),
     ("Últimos 90 dias", (dt.date(2026, 8, 30), ULT)),
     ("Últimos 12 meses", (dt.date(2025, 11, 28), ULT)),
     ("Ano atual", (dt.date(2026, 1, 1), ULT)),
