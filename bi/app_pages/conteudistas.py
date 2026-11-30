@@ -14,6 +14,7 @@ import pandas as pd
 import streamlit as st
 
 import nucleo as nc
+from config import CONTEUDISTA_ENAP
 
 f = nc.filtros()
 nc.cabecalho_filtros(f)
@@ -22,7 +23,7 @@ ant_ini, ant_fim = f.anterior()
 
 CHAVE = "coalesce(conteudista, '(sem conteudista)')"
 #: Nome da própria Enap como conteudista (para separar a produção própria da dos parceiros).
-ENAP = "Enap - Escola Nacional de Administração Pública"
+ENAP = CONTEUDISTA_ENAP
 
 # indicadores por grupo (o mesmo SELECT serve para cada conteudista e para a plataforma inteira)
 SELECT_PERFIL = f"""

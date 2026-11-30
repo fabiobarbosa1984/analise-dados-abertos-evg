@@ -96,7 +96,7 @@ def test_regressao_campanha_alvo_curso(base):
     for alvo in ["curso", "tematica", "conteudista", "uf", "regiao"]:
         at.selectbox(key="cp_tipo").set_value(alvo).run()
         assert not at.exception, (alvo, [e.value for e in at.exception])
-        assert at.selectbox(key=f"cp_valor_{alvo}").options
+        assert at.multiselect(key=f"cp_valor_{alvo}").options
 
 
 def _graficos_desenhados(monkeypatch) -> dict:

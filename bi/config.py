@@ -39,6 +39,12 @@ ESTADO = DADOS / "estado.json"
 #: Campanhas cadastradas pelo usuário (texto, separador ``;``).
 ARQ_CAMPANHAS = Path(os.environ.get("BI_EVG_CAMPANHAS", RAIZ / "campanhas.csv")).resolve()
 
+#: Padronização de nomes de conteudista (versionado; separador ``;``, colunas ``de`` e ``para``).
+ARQ_PADRONIZACAO = RAIZ / "conteudistas_padronizacao.csv"
+
+#: Nome padrão da Enap. Em curso que tem a Enap e um parceiro como conteudistas, prevalece o parceiro.
+CONTEUDISTA_ENAP = "Enap - Escola Nacional de Administração Pública"
+
 #: Logos e outros arquivos estáticos do painel.
 ASSETS = Path(__file__).resolve().parent / "assets"
 

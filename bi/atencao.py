@@ -272,36 +272,23 @@ def q_horario(ref: dt.date) -> Ponto:
 
 
 def q_datas(ref: dt.date) -> Ponto:
-    """Datas incoerentes entre matrícula, inscrição e turma."""
-    k = nc.q1("""
-        SELECT count(*) FILTER (WHERE dt_fim < dt_inicio)                                         AS turma_invertida,
-               count(*) FILTER (WHERE dt_inicio_insc > dt_fim_insc)                               AS inscricao_invertida,
-               count(*) FILTER (WHERE concluiu AND dt_fim < dt_matricula)                         AS concluiu_antes,
-               count(*) FILTER (WHERE dia_matricula > dt_fim_insc)                                AS apos_inscricao,
-               count(*) FILTER (WHERE dia_matricula < dt_inicio_insc)                             AS antes_inscricao,
-               avg((dia_matricula < dt_inicio_insc)::INT) FILTER (WHERE ano >= ?)                AS antes_recente,
-               count(*) FILTER (WHERE dt_matricula > ?::DATE + INTERVAL 2 DAY)                    AS futuras
-        FROM matriculas""", [ref.year - 1, ref])
-    tab = pd.DataFrame([
-        {"verificação": "Matrícula antes da abertura das inscrições da turma", "registros": k.antes_inscricao},
-        {"verificação": "Matrícula depois do fim das inscrições da turma", "registros": k.apos_inscricao},
-        {"verificação": "Turma termina antes de começar", "registros": k.turma_invertida},
-        {"verificação": "Inscrições terminam antes de começar", "registros": k.inscricao_invertida},
-        {"verificação": "Concluída com fim da turma anterior à matrícula", "registros": k.concluiu_antes},
-        {"verificação": "Matrícula com data futura", "registros": k.futuras}])
-    tab["registros"] = tab.registros.fillna(0).astype("int64")
-    titulo = "Datas incoerentes"
-    if tab.registros.sum() == 0:
-        return _ok("datas", QUALIDADE_DADOS, titulo, "Datas de matrícula, inscrição e turma coerentes entre si.")
-    antes = k.antes_recente or 0
-    return Ponto("datas", QUALIDADE_DADOS, "media" if antes > 0.05 or k.futuras else "baixa", titulo,
-                 f"**{nc.pct(antes)} das matrículas de {ref.year - 1}–{ref.year}** têm data anterior à abertura das "
-                 f"inscrições da turma; há ainda {nc.n(tab.registros.iloc[1:].sum())} registros com outras "
-                 "incoerências de datas (detalhes abaixo).",
-                 "As datas da turma provavelmente refletem a turma *atual* (reaberta ou prorrogada), não a da época "
-                 "da matrícula. Análises de prazo, duração e tempo até a conclusão ficam pouco confiáveis.",
-                 "Confirmar com a equipe da plataforma como as datas de turma são atualizadas e, se possível, incluir "
-                 "nos dados abertos as datas vigentes no momento da matrícula.", tab)
+    """
+    Matrículas com data futura (depois do dia do arquivo). Datas de turma e de inscrição não são verificadas:
+    a gestão das turmas não é objeto de recomendação neste painel.
+    """
+    k = nc.q1("SELECT count(*) FILTER (WHERE dt_matricula > ?::DATE + INTERVAL 2 DAY) AS futuras FROM matriculas",
+              [ref])
+    titulo = "Matrículas com data futura"
+    futuras = int(k.futuras or 0)
+    if not futuras:
+        return _ok("datas", QUALIDADE_DADOS, titulo, "Nenhuma matrícula com data posterior à do arquivo.")
+    ex = nc.q("""SELECT dia_matricula AS dia, count(*) AS matriculas FROM matriculas
+                 WHERE dt_matricula > ?::DATE + INTERVAL 2 DAY GROUP BY 1 ORDER BY 1""", [ref])
+    return Ponto("datas", QUALIDADE_DADOS, "media", titulo,
+                 f"**{nc.n(futuras)} {_pl(futuras, 'matrícula', 'matrículas')}** com data posterior ao último dia da "
+                 "base.",
+                 "Datas futuras indicam erro de registro ou de fuso horário e entram nos gráficos do mês errado.",
+                 "Reportar à equipe de dados abertos com os exemplos abaixo.", ex)
 
 
 def q_cursos_nomes(ref: dt.date) -> Ponto:
@@ -355,8 +342,9 @@ def q_variantes_conteudista(ref: dt.date) -> Ponto:
                  f"**{_pl(len(pares), 'par', 'pares')}** de conteudistas com nomes muito parecidos, que podem ser a mesma instituição. "
                  f"Ex.: \"{pares[0][0]}\" e \"{pares[0][1]}\".",
                  "O volume e o ranking do parceiro ficam divididos entre as grafias.",
-                 "Revisar a lista: se forem a mesma instituição, padronizar o cadastro na plataforma. Alguns pares "
-                 "são instituições diferentes de nome parecido (ex.: órgão e sua secretaria), então confira antes.", ex)
+                 "Revisar a lista: se forem a mesma instituição, incluir a grafia em conteudistas_padronizacao.csv "
+                 "(vale na próxima carga ou com atualizar.bat --reprocessar) e pedir a padronização do cadastro na "
+                 "plataforma. Alguns pares são instituições diferentes de nome parecido, então confira antes.", ex)
 
 
 def q_carga_horaria(ref: dt.date) -> Ponto:

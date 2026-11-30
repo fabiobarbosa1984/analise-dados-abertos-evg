@@ -13,6 +13,8 @@ Observações:
 - Cada arquivo é um snapshot COMPLETO (todas as matrículas desde o início), então a carga
   substitui a tabela inteira. Um histórico resumido de cada carga é mantido.
 - A base nova é montada em um arquivo temporário e só substitui a atual se tudo der certo.
+- Conteudistas: grafias padronizadas por ``conteudistas_padronizacao.csv``; em curso que tem a Enap e
+  um parceiro, prevalece o parceiro (com mais de um, o de mais matrículas). O nome original fica em ``conteudista_original``.
 """
 from __future__ import annotations
 
@@ -33,7 +35,7 @@ from pathlib import Path
 import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # permite rodar como script: python bi/atualizar.py
-from config import DADOS, DB, DB_BUILD, DIR_DOWNLOAD, DIR_LOG, DIR_TMP, ESTADO, RAIZ  # noqa: E402,F401
+from config import ARQ_PADRONIZACAO, CONTEUDISTA_ENAP, DADOS, DB, DB_BUILD, DIR_DOWNLOAD, DIR_LOG, DIR_TMP, ESTADO, RAIZ  # noqa: E402,F401
 
 URL_BASE = "https://dadosaberto.evg.gov.br/"
 PADRAO_NOME = "{data}_escolavirtual_dadosabertos_matriculas_utf8.rar"
@@ -276,6 +278,68 @@ FROM read_csv('{arq_raca}', header=true) r JOIN ibge_uf u ON u.cod_uf = r.cod_uf
 WHERE r.raca <> 'Total';
 """
 
+def ler_padronizacao(arquivo: Path | None = None) -> list[tuple[str, str]]:
+    """
+    Lê ``conteudistas_padronizacao.csv`` (``de;para``; ``#`` = comentário). Encadeamentos (A→B, B→C) viram
+    A→C; linhas com ``de == para`` ou incompletas são ignoradas. Sem arquivo, devolve lista vazia.
+    """
+    arquivo = arquivo or ARQ_PADRONIZACAO
+    if not arquivo.exists():
+        return []
+    mapa: dict[str, str] = {}
+    for i, linha in enumerate(arquivo.read_text(encoding="utf-8-sig").splitlines()):
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or (i == 0 and linha.lower().replace(" ", "") == "de;para"):
+            continue
+        partes = [p.strip() for p in linha.split(";")]
+        if len(partes) >= 2 and partes[0] and partes[1] and partes[0] != partes[1]:
+            mapa[partes[0]] = partes[1]
+    for de in list(mapa):
+        destino, vistos = mapa[de], {de}
+        while destino in mapa and destino not in vistos:     # segue a cadeia, sem ciclos
+            vistos.add(destino)
+            destino = mapa[destino]
+        mapa[de] = destino
+    return sorted((de, para) for de, para in mapa.items() if de != para)
+
+
+def _texto_sql(s: str) -> str:
+    return "'" + s.replace("'", "''") + "'"
+
+
+def tratar_conteudistas(con: duckdb.DuckDBPyConnection, tabela: str,
+                        padronizacao: list[tuple[str, str]] | None = None, enap: str = CONTEUDISTA_ENAP) -> None:
+    """
+    Trata a coluna ``conteudista`` de ``tabela`` (recriada no lugar) e acrescenta ``conteudista_original``:
+
+    1. padroniza as grafias de :func:`ler_padronizacao` (ex.: duas grafias da FUNDACENTRO viram uma);
+    2. em curso que tem a Enap e outro(s) conteudista(s) (já padronizados), as matrículas atribuídas à Enap
+       passam para o outro; havendo mais de um, para o de mais matrículas no curso.
+    """
+    pad = ler_padronizacao() if padronizacao is None else padronizacao
+    valores = ", ".join(f"({_texto_sql(de)}, {_texto_sql(para)})" for de, para in pad) or "(NULL, NULL)"
+    e = _texto_sql(enap)
+    con.execute(f"""
+        CREATE OR REPLACE TABLE {tabela} AS
+        WITH pad(de, para) AS (VALUES {valores}),
+        p AS (SELECT b.*, coalesce(pad.para, b.conteudista) AS cont_pad
+              FROM {tabela} b LEFT JOIN pad ON pad.de = b.conteudista),
+        outro AS (
+            SELECT cod_curso, arg_max(cont_pad, n) FILTER (WHERE cont_pad <> {e}) AS outro
+            FROM (SELECT cod_curso, cont_pad, count(*) AS n FROM p WHERE cont_pad IS NOT NULL GROUP BY 1, 2)
+            GROUP BY 1
+            HAVING bool_or(cont_pad = {e}) AND count(*) >= 2)
+        SELECT p.* EXCLUDE (cont_pad) REPLACE (
+                   CASE WHEN p.cont_pad = {e} AND o.outro IS NOT NULL THEN o.outro ELSE p.cont_pad END AS conteudista),
+               p.conteudista AS conteudista_original
+        FROM p LEFT JOIN outro o USING (cod_curso)""")
+    n = con.execute(f"""SELECT count(*) FILTER (WHERE conteudista IS DISTINCT FROM conteudista_original),
+                               count(DISTINCT cod_curso) FILTER (WHERE conteudista_original = {e}
+                                                                 AND conteudista <> {e})
+                        FROM {tabela}""").fetchone()
+    log.info("Conteudistas: %s matrículas ajustadas; %s cursos deixaram de ser atribuídos à Enap", n[0], n[1])
+
+
 SQL_ENRIQUECER = """
 CREATE OR REPLACE TABLE matriculas AS
 WITH apelidos(uf, de, para) AS (VALUES {apelidos}),
@@ -284,7 +348,7 @@ base AS (
     FROM {origem} b LEFT JOIN apelidos a ON a.uf = b.uf_pessoa AND a.de = b.municipio_pessoa
 )
 SELECT
-    {colunas},
+    {colunas}, conteudista_original,
     year(dia_matricula)::SMALLINT                         AS ano,
     date_trunc('month', dia_matricula)::DATE              AS mes,
     hour(dt_matricula)::TINYINT                           AS hora,
@@ -466,6 +530,7 @@ def carregar(csv: Path, data_arquivo: str, etag: str | None) -> None:
         raise RuntimeError(f"Carga suspeita: {linhas} de {fisicas} linhas lidas. Base atual mantida.")
 
     montar_ibge(con)
+    tratar_conteudistas(con, "matriculas_bruta")
     enriquecer(con, "matriculas_bruta")
     con.execute("DROP TABLE matriculas_bruta")
     montar_catalogo(con)
@@ -490,9 +555,15 @@ def reprocessar() -> None:
     con.execute(f"ATTACH '{DB.as_posix()}' AS antigo (READ_ONLY)")
     for t in ("historico_cargas", "historico_situacao"):
         con.execute(f"CREATE TABLE {t} AS SELECT * FROM antigo.{t}")
-    con.execute(f"CREATE TABLE matriculas_bruta AS SELECT {COLUNAS_TIPADAS} FROM antigo.matriculas")
+    # parte do nome ORIGINAL do conteudista (se a base já foi tratada), para a padronização valer de novo
+    tem_original = con.execute("""SELECT count(*) FROM duckdb_columns() WHERE database_name = 'antigo'
+                                  AND table_name = 'matriculas' AND column_name = 'conteudista_original'""").fetchone()[0]
+    colunas = COLUNAS_TIPADAS.replace(
+        "conteudista,", "coalesce(conteudista_original, conteudista) AS conteudista,") if tem_original else COLUNAS_TIPADAS
+    con.execute(f"CREATE TABLE matriculas_bruta AS SELECT {colunas} FROM antigo.matriculas")
     con.execute("DETACH antigo")
     montar_ibge(con)
+    tratar_conteudistas(con, "matriculas_bruta")
     enriquecer(con, "matriculas_bruta")
     con.execute("DROP TABLE matriculas_bruta")
     montar_catalogo(con)

@@ -831,16 +831,22 @@ def colunas(df: pd.DataFrame, cat: str, val: str, titulo_val: str = "", cor: str
     )
 
 
-def faixas_campanha(inicio=None, fim=None) -> alt.Chart | None:
-    """Faixas sombreadas com as campanhas cadastradas que tocam o intervalo (para sobrepor em séries)."""
+def faixas_campanha(inicio, fim, f: Filtros | None, cod_curso: str | None = None) -> alt.Chart | None:
+    """
+    Faixas sombreadas com as campanhas que tocam o intervalo, para sobrepor em séries. Só entram as campanhas
+    **relevantes** para o que o gráfico mostra (:func:`campanhas_relevantes`): as da plataforma inteira e as
+    cujo alvo coincide com os filtros ``f`` ou com o curso ``cod_curso``. Sem ``f`` nem curso, só as gerais.
+    """
     camp = ler_campanhas()
-    if inicio is not None and fim is not None and not camp.empty:
+    if not camp.empty:
         camp = camp[(camp.fim >= pd.Timestamp(inicio)) & (camp.inicio <= pd.Timestamp(fim))]
+        camp = campanhas_relevantes(camp, contexto_campanhas(f, cod_curso))
     if camp.empty:
         return None
-    camp = camp.assign(fim_mais=camp.fim + pd.Timedelta(days=1))
+    camp = camp.assign(fim_mais=camp.fim + pd.Timedelta(days=1), alvo=camp.apply(descrever_alvo, axis=1))
     return alt.Chart(camp).mark_rect(opacity=0.12, color=VIOLETA).encode(
         x="inicio:T", x2="fim_mais:T", tooltip=[alt.Tooltip("nome:N", title="Campanha"),
+                                               alt.Tooltip("alvo:N", title="Alvo"),
                                                alt.Tooltip("inicio:T", title="Início", format="%d/%m/%Y"),
                                                alt.Tooltip("fim:T", title="Fim", format="%d/%m/%Y")])
 
@@ -944,3 +950,83 @@ def ler_campanhas(arquivo=None) -> pd.DataFrame:
     df["inicio"] = pd.to_datetime(df["inicio"], errors="coerce")
     df["fim"] = pd.to_datetime(df["fim"], errors="coerce")
     return df.dropna(subset=["inicio", "fim"]).reset_index(drop=True)
+
+
+#: Separador de vários alvos numa campanha (ex.: ``Curso A | Curso B``).
+SEPARADOR_ALVOS = "|"
+ALVOS_CAMPANHA = {"todos": "Plataforma inteira", "curso": "Curso", "tematica": "Temática", "conteudista": "Conteudista",
+                  "uf": "UF do aluno", "regiao": "Região"}
+
+
+def valores_campanha(valor) -> list[str]:
+    """Alvos de uma campanha: ``"Curso A | Curso B"`` vira ``["Curso A", "Curso B"]`` (vazio vira lista vazia)."""
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return []
+    return [v.strip() for v in str(valor).split(SEPARADOR_ALVOS) if v.strip()]
+
+
+def tipo_campanha(tipo) -> str:
+    """Tipo de alvo normalizado; vazio ou desconhecido vira ``"todos"``."""
+    t = str(tipo or "").strip().lower()
+    return t if t in ALVOS_CAMPANHA else "todos"
+
+
+def descrever_alvo(camp: pd.Series) -> str:
+    """Texto do alvo para tooltips e legendas: ``Curso: A, B``."""
+    tipo = tipo_campanha(camp.get("tipo_filtro"))
+    vals = valores_campanha(camp.get("valor_filtro"))
+    return ALVOS_CAMPANHA[tipo] if tipo == "todos" or not vals else f"{ALVOS_CAMPANHA[tipo]}: {', '.join(vals)}"
+
+
+def _chave(s: str) -> str:
+    return " ".join(str(s).casefold().split())
+
+
+def campanhas_relevantes(camp: pd.DataFrame, contexto: dict[str, set]) -> pd.DataFrame:
+    """
+    Filtra as campanhas que dizem respeito a um gráfico (função pura, testada). Campanha da plataforma inteira
+    (``todos``) é sempre relevante; as demais, só se algum alvo estiver no ``contexto`` do mesmo tipo (ex.: uma
+    campanha de curso aparece no gráfico daquele curso, ou quando os filtros incluem o curso, sua temática ou seu
+    conteudista). Comparação sem diferença de maiúsculas e espaços.
+    """
+    if camp.empty:
+        return camp
+    ctx = {k: {_chave(v) for v in vals} for k, vals in contexto.items()}
+
+    def relevante(r) -> bool:
+        tipo = tipo_campanha(r.tipo_filtro)
+        if tipo == "todos":
+            return True
+        return bool({_chave(v) for v in valores_campanha(r.valor_filtro)} & ctx.get(tipo, set()))
+    return camp[camp.apply(relevante, axis=1)]
+
+
+def contexto_campanhas(f: Filtros | None = None, cod_curso: str | None = None, cursos_nomes=None) -> dict[str, set]:
+    """
+    O que um gráfico mostra, para :func:`campanhas_relevantes`: nomes de curso, temáticas, conteudistas, UFs e
+    regiões. Com ``cod_curso`` (ou ``cursos_nomes``), o curso, sua temática e seu conteudista; com filtros de
+    curso, temática ou conteudista, os cursos do recorte e suas temáticas e conteudistas; UF e região vêm dos
+    filtros. Sem nada, contexto vazio (só campanhas gerais).
+    """
+    ctx: dict[str, set] = {"curso": set(), "tematica": set(), "conteudista": set(), "uf": set(), "regiao": set()}
+    dc = cursos(versao_db())
+    sel = None
+    if cod_curso is not None:
+        sel = dc[dc.cod_curso == cod_curso]
+    elif cursos_nomes:
+        sel = dc[dc.nome_curso.isin(list(cursos_nomes))]
+    elif f is not None and (f.cursos or f.tematicas or f.conteudistas):
+        sel = dc
+        if f.cursos:
+            sel = sel[sel.cod_curso.isin(f.cursos)]
+        if f.tematicas:
+            sel = sel[sel.tematica.isin(f.tematicas)]
+        if f.conteudistas:
+            sel = sel[sel.conteudista.isin(f.conteudistas)]
+    if sel is not None:
+        ctx["curso"] = set(sel.nome_curso.dropna())
+        ctx["tematica"] = set(sel.tematica.dropna())
+        ctx["conteudista"] = set(sel.conteudista.dropna())
+    if f is not None:
+        ctx["uf"], ctx["regiao"] = set(f.ufs), set(f.regioes)
+    return ctx

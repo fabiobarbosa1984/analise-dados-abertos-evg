@@ -3,6 +3,21 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-11-29
+
+### Adicionado
+- Tratamento dos conteudistas na carga: padronização de grafias por `conteudistas_padronizacao.csv` (FUNDACENTRO,
+  Enap, Previdência Social, Receita Federal, SPU, Casa Civil) e, em curso que tem a Enap e um parceiro, as
+  matrículas passam ao parceiro. Coluna `conteudista_original` preserva o valor de origem.
+- Campanhas com vários alvos (ex.: um conjunto de cursos, separados por `|`), com seleção múltipla no cadastro.
+
+### Alterado
+- As faixas de campanha nos gráficos só mostram campanhas gerais ou dirigidas ao que o gráfico mostra (curso,
+  temática, conteudista, UF ou região filtrados); a campanha de um curso não aparece mais na Visão geral. O teste
+  placebo só exclui campanhas que atingem o mesmo alvo.
+- Pontos de atenção: datas de turma e de inscrição deixaram de ser verificadas; o ponto passou a ser só
+  "Matrículas com data futura".
+
 ## [1.3.0] - 2026-11-29
 
 ### Adicionado

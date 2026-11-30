@@ -132,7 +132,8 @@ acessibilidade, conectividade), e não de acesso.
 (tracejada), no agrupamento escolhido (dia, semana, mês ou ano).
 
 **Cuidados:** se o período começa no meio de um mês/semana, esse primeiro grupo incompleto é omitido para não
-parecer uma queda. Faixas roxas marcam campanhas cadastradas.
+parecer uma queda. Faixas roxas marcam as campanhas da plataforma inteira e as dirigidas ao recorte filtrado
+(ex.: a campanha de um curso só aparece quando o filtro inclui esse curso, sua temática ou seu conteudista).
 """,
     "vg_situacao": """
 **O que mostra:** situação **atual** das matrículas feitas no período: concluída, desistente, reprovada,
@@ -435,7 +436,8 @@ fora). Esfera vale só para servidores públicos.
 TEXTOS.update({
     "cu_evolucao": """
 **O que mostra:** as matrículas do curso em toda a história, por mês, trimestre ou ano. As barras teal são o
-período escolhido na barra lateral; as cinza, o restante. Faixas lilases marcam as campanhas cadastradas.
+período escolhido na barra lateral; as cinza, o restante. Faixas lilases marcam as campanhas da plataforma
+inteira e as dirigidas a este curso (ou à sua temática ou conteudista).
 
 **Como ler:** mostra o ciclo de vida do curso: lançamento, crescimento, estabilidade ou declínio. Quedas bruscas
 costumam coincidir com turma encerrada ou curso fora do ar (veja as turmas no fim da página).
@@ -454,7 +456,7 @@ taxa de conclusão por ano. O ano corrente é parcial (até o último dia da bas
     "cu_diario": """
 **O que mostra:** as matrículas do curso a cada dia do período (linha cinza) e a média móvel de 7 dias (teal),
 que tira o efeito do dia da semana. Os pontos laranja são os 5 dias de maior procura. Em períodos com mais de 400
-dias, a série é semanal. Faixas lilases são campanhas cadastradas.
+dias, a série é semanal. Faixas lilases são campanhas gerais ou dirigidas a este curso.
 
 **Como ler:** picos isolados costumam vir de divulgação (e-mail, rede social, indicação de um órgão); degraus
 duradouros, de mudanças de oferta (turma nova, curso exigido por algum programa).
@@ -476,7 +478,7 @@ Matrículas sem horário registrado (00:00:00, comuns até 2018) ficam de fora.
     "cu_picos": """
 **O que mostra:** os 10 dias com mais matrículas na história do curso. **Vezes o normal** = matrículas do dia ÷
 média diária das 4 semanas anteriores (dias sem matrícula contam como zero). A última coluna indica se havia
-campanha cadastrada no dia (arquivo campanhas.csv).
+campanha no dia, geral ou dirigida a este curso (arquivo campanhas.csv).
 
 **Como ler:** um pico de 10× o normal raramente é acaso: procure o que aconteceu naquela data (divulgação, prazo de
 algum programa, notícia). Se não houver campanha cadastrada, vale registrar para medir na página de campanhas.

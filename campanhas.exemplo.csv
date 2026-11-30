@@ -1,6 +1,8 @@
 nome;inicio;fim;tipo_filtro;valor_filtro;descricao
 # Copie este arquivo para campanhas.csv (que não é versionado) e cadastre as suas campanhas.
 # tipo_filtro: todos | curso | tematica | conteudista | uf | regiao
-# valor_filtro: nome exato como aparece no painel (vazio quando tipo_filtro = todos)
+# valor_filtro: nome exato como aparece no painel; vários alvos separados por | (vazio quando tipo_filtro = todos)
+# Nos gráficos, cada campanha só aparece onde o alvo coincide (curso, temática, conteudista, UF ou região).
 Exemplo - divulgação nacional;2026-03-02;2026-03-15;todos;;E-mail marketing + redes sociais
 Exemplo - curso específico;2026-05-04;2026-05-17;curso;Ética e Serviço Público;Banner na página inicial
+Exemplo - trilha de cursos;2026-08-03;2026-08-14;curso;Introdução à Libras | Ética e Serviço Público;E-mail para a trilha

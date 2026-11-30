@@ -21,7 +21,8 @@ Base analítica: `data/evg.duckdb` (DuckDB). Todas as tabelas são recriadas pel
 | `carga_horaria` | DOUBLE | Carga horária do curso, em horas |
 | `dt_inicio_insc` / `dt_fim_insc` | DATE | Período de inscrições da turma |
 | `dt_inicio` / `dt_fim` | TIMESTAMP | Início do acesso e prazo final do aluno na turma |
-| `conteudista` | VARCHAR | Instituição responsável pelo conteúdo |
+| `conteudista` | VARCHAR | Instituição responsável pelo conteúdo, **tratada**: grafias padronizadas e, em curso com a Enap e um parceiro, o parceiro (ver METODOLOGIA) |
+| `conteudista_original` | VARCHAR | Conteudista como veio no arquivo de dados abertos |
 | `tematica` | VARCHAR | Temática (classificação da base de matrículas) |
 | `sit_matricula` | VARCHAR | Situação como vem na origem (`Concluida`, `Desistente`, `Reprovado`, `Trancada`, `Não Concluído`) |
 | `codigo_pessoa` | VARCHAR | Identificador anonimizado da pessoa |

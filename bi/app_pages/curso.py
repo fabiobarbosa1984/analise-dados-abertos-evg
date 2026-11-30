@@ -233,7 +233,7 @@ with st.container(border=True):
         tooltip=tip).transform_calculate(
         periodo="datum.no_periodo ? 'No período selecionado' : 'Fora do período'")
     camadas = [barras]
-    if grao == "Mês" and (fx := nc.faixas_campanha(ev.m.min(), ev.m.max())) is not None:
+    if grao == "Mês" and (fx := nc.faixas_campanha(ev.m.min(), ev.m.max(), f, cod)) is not None:
         camadas.insert(0, fx)
     nc.grafico(alt.layer(*camadas), f"Matrículas por {grao.lower()} do curso {dc.nome_curso}", altura=260,
                key="cu_evolucao")
@@ -278,7 +278,7 @@ diario = nc.q(f"SELECT dia_matricula AS dia, count(*) AS n FROM matriculas {wh} 
 diario["dia"] = pd.to_datetime(diario.dia)
 completos = ac.meses_completos(mensal[["m", "n"]], ref)
 maior, menor = ac.extremos_mensais(completos)
-campanhas = nc.ler_campanhas()
+campanhas = nc.campanhas_relevantes(nc.ler_campanhas(), nc.contexto_campanhas(f, cod))   # gerais + deste curso
 pk = ac.picos(diario, 10, campanhas)
 lacuna, lac_de, lac_ate = ac.maior_intervalo(diario.dia, ate=ref)
 saz = ac.sazonalidade(completos)
@@ -325,7 +325,7 @@ with st.container(border=True):
                  alt.Tooltip("n_txt:N", title="Matrículas")] + ([alt.Tooltip("mm_txt:N", title="Média de 7 dias")]
                                                                 if diaria else [])
         camadas = []
-        if (fx := nc.faixas_campanha(f.inicio, f.fim)) is not None:
+        if (fx := nc.faixas_campanha(f.inicio, f.fim, f, cod)) is not None:
             camadas.append(fx)
         camadas.append(alt.Chart(sd).mark_line(color="#B7C0C7", strokeWidth=1).encode(
             x=xd, y=alt.Y("n:Q", title=f"Matrículas por {unidade}", axis=alt.Axis(format=",.0f")), tooltip=tip_d))

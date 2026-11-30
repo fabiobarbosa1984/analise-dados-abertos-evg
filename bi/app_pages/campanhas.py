@@ -32,12 +32,13 @@ def opcoes_alvo(tipo: str) -> list[str]:
     return []
 
 
-def serie(tipo: str, valor: str | None, usar_filtros: bool) -> pd.Series:
+def serie(tipo: str, valores: list[str], usar_filtros: bool) -> pd.Series:
+    """Inscrições diárias do alvo (um ou mais valores do mesmo tipo: ex. vários cursos de uma campanha)."""
     cond, params = f.condicoes(periodo=False) if usar_filtros else ([], [])
     col = ALVOS[tipo][1]
-    if col:
-        cond.append(f"{col} = ?")
-        params.append(valor)
+    if col and valores:
+        cond.append(f"{col} IN ({','.join('?' * len(valores))})")
+        params += list(valores)
     where = ("WHERE " + " AND ".join(cond)) if cond else ""
     df = nc.q(f"SELECT dia_matricula AS dia, count(*) AS n FROM matriculas {where} GROUP BY 1 ORDER BY 1", params)
     return pd.Series(df.n.to_numpy(dtype=float), index=pd.to_datetime(df.dia))
@@ -55,8 +56,8 @@ with st.container(border=True):
         idx = c1.selectbox("Escolha a campanha", range(len(camps)), format_func=lambda i: camps.nome[i], key="cp_escolha")
         cp = camps.iloc[idx]
         inicio, fim = cp.inicio.date(), cp.fim.date()
-        tipo = cp.tipo_filtro if cp.tipo_filtro in ALVOS else "todos"
-        valor = cp.valor_filtro or None
+        tipo = nc.tipo_campanha(cp.tipo_filtro)
+        valores = nc.valores_campanha(cp.valor_filtro)
         if c2.button("Excluir", icon=":material/delete:", key="cp_excluir", width="stretch"):
             linhas = nc.ARQ_CAMPANHAS.read_text(encoding="utf-8").splitlines()
             alvo = f"{cp.nome};"
@@ -70,7 +71,7 @@ with st.container(border=True):
             st.toast(f"Campanha \"{cp.nome}\" excluída.", icon=":material/delete:")
             st.rerun()
         desc = f" · {cp.descricao}" if cp.descricao else ""
-        st.caption(f"{inicio:%d/%m/%Y} a {fim:%d/%m/%Y} · alvo: {ALVOS[tipo][0]}" + (f" = {valor}" if valor else "") + desc)
+        st.caption(f"{inicio:%d/%m/%Y} a {fim:%d/%m/%Y} · alvo: {nc.descrever_alvo(cp)}" + desc)
     else:
         if origem == "Cadastrada":
             st.info("Nenhuma campanha cadastrada ainda. Defina uma abaixo.", icon=":material/info:")
@@ -81,7 +82,9 @@ with st.container(border=True):
         fim = c[2].date_input("Fim", ultimo, min_value=inf["primeiro_dia"], format="DD/MM/YYYY", key="cp_fim")
         c = st.columns([1, 2], vertical_alignment="bottom")
         tipo = c[0].selectbox("Alvo da campanha", list(ALVOS), format_func=lambda t: ALVOS[t][0], key="cp_tipo")
-        valor = c[1].selectbox(ALVOS[tipo][0], opcoes_alvo(tipo), key=f"cp_valor_{tipo}") if tipo != "todos" else None
+        valores = c[1].multiselect(ALVOS[tipo][0], opcoes_alvo(tipo), key=f"cp_valor_{tipo}",
+                                   help="Um ou mais alvos (ex.: os cursos de uma trilha). Nos gráficos do painel, a "
+                                        "campanha só aparece onde o alvo coincide.") if tipo != "todos" else []
         descricao = st.text_input("Descrição (opcional)", key="cp_desc", placeholder="Ex.: e-mail marketing + redes sociais")
         if st.button("Salvar campanha", icon=":material/save:", key="cp_salvar", type="primary"):
             novo = not nc.ARQ_CAMPANHAS.exists()
@@ -89,7 +92,8 @@ with st.container(border=True):
                 wr = csv.writer(arq, delimiter=";")
                 if novo:
                     wr.writerow(["nome", "inicio", "fim", "tipo_filtro", "valor_filtro", "descricao"])
-                wr.writerow([nome.replace(";", ","), inicio.isoformat(), fim.isoformat(), tipo, valor or "",
+                wr.writerow([nome.replace(";", ","), inicio.isoformat(), fim.isoformat(), tipo,
+                             f" {nc.SEPARADOR_ALVOS} ".join(v.replace(";", ",") for v in valores),
                              descricao.replace(";", ",")])
             st.toast("Campanha salva em campanhas.csv.", icon=":material/check_circle:")
 
@@ -105,9 +109,14 @@ if fim < inicio:
     st.error("O fim da campanha é anterior ao início.", icon=":material/error:")
     st.stop()
 
-s = serie(tipo, valor, usar_filtros)
-total = serie("todos", None, usar_filtros) if tipo != "todos" else None
-outras = [(r.inicio, r.fim) for _, r in camps.iterrows() if r.inicio.date() != inicio]
+if tipo != "todos" and not valores:
+    st.info("Escolha ao menos um alvo para a campanha.", icon=":material/info:")
+    st.stop()
+s = serie(tipo, valores, usar_filtros)
+total = serie("todos", [], usar_filtros) if tipo != "todos" else None
+# janelas "comuns" do placebo evitam só as outras campanhas que atingem o mesmo alvo (ou a plataforma inteira)
+ctx = nc.contexto_campanhas(cursos_nomes=valores) if tipo == "curso" else {tipo: set(valores)}
+outras = [(r.inicio, r.fim) for _, r in nc.campanhas_relevantes(camps, ctx).iterrows() if r.inicio.date() != inicio]
 try:
     r = cmp.analisar(s, inicio, fim, semanas, dias_pos, total, outras, ultimo_dia=ultimo)
 except ValueError as e:

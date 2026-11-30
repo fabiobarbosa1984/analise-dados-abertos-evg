@@ -1,0 +1,10 @@
+de;para
+# Padronização dos nomes de conteudista, aplicada a cada carga (e no --reprocessar).
+# "de" = grafia encontrada na base; "para" = nome padrão. Uma linha por grafia; linhas com # são comentários.
+# O nome original de cada matrícula fica na coluna conteudista_original.
+FUNDACENTRO - Fundação Jorge Duprat de Segurança e Medicina do Trabalho;FUNDACENTRO - Fundação Jorge Duprat Figueiredo de Segurança e Medicina do Trabalho
+Fundação Escola Nacional de Administração Pública;Enap - Escola Nacional de Administração Pública
+Previdência Social;Ministério da Previdência Social
+Receita Federal do Brasil;Secretaria Especial da Receita Federal do Brasil
+Secretaria de Gestão do Patrimônio da União;Secretaria do Patrimônio da União - SPU
+Presidência da República;Casa Civil da Presidência da República

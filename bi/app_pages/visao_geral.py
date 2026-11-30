@@ -95,7 +95,7 @@ with st.container(border=True):
         tooltip=[alt.Tooltip("t:T", title="Data", format="%d/%m/%Y"), alt.Tooltip("serie:N", title="Série"),
                  alt.Tooltip("rotulo:N", title="Matrículas")])
     camadas = [linhas, pontos]
-    faixa = nc.faixas_campanha(f.inicio, f.fim)
+    faixa = nc.faixas_campanha(f.inicio, f.fim, f)
     if faixa is not None:
         camadas.insert(0, faixa)
     nc.grafico(alt.layer(*camadas), "Evolução das matrículas no período, comparada ao mesmo período do ano anterior",
@@ -115,7 +115,7 @@ with st.container(border=True):
         txt.append(f"Melhor mês da história (com os filtros atuais): **{pd.Timestamp(recorde.m):%m/%Y}** "
                    f"({nc.n(recorde.n)}).")
         if faixa is not None:
-            txt.append("Faixas roxas = campanhas cadastradas.")
+            txt.append("Faixas roxas = campanhas da plataforma inteira ou dirigidas ao recorte filtrado.")
         st.caption("  ·  ".join(txt))
 
 # ----------------------------------------------------------------------------- composição

@@ -72,6 +72,18 @@ demais filtros valem):
 
 ## Conteudistas
 
+**Tratamentos na carga** (`bi/atualizar.py`, função `tratar_conteudistas`), aplicados a cada atualização e no
+`--reprocessar`:
+
+1. **Padronização de grafias** pelo arquivo `conteudistas_padronizacao.csv` (colunas `de;para`, versionado). Hoje
+   unifica FUNDACENTRO, Enap/Fundação Enap, Previdência Social, Receita Federal, SPU e Casa Civil/Presidência da
+   República. Para unificar outra instituição, acrescente uma linha e rode `atualizar.bat --reprocessar`.
+2. **Enap com parceiro**: em curso que tem a Enap e outro conteudista, as matrículas atribuídas à Enap passam ao
+   parceiro (com mais de um parceiro, ao de mais matrículas no curso). A Enap só fica como conteudista nos cursos
+   em que é a única.
+
+O nome original de cada matrícula fica na coluna `conteudista_original`.
+
 - O conteudista vem da coluna `conteudista` da base de matrículas, então cobre todos os cursos (inclusive os
   fora do catálogo). "Cursos de parceiros" = conteudista diferente de "Enap - Escola Nacional de Administração
   Pública".
@@ -95,7 +107,7 @@ sem filtros; **oportunidades** usam o período e os filtros da barra lateral, sa
 | Atualização da base | arquivo com mais de 2 dias, ou carga com menos linhas que a anterior | alta |
 | Dias sem registro | dia com < 15% da média dos 4 mesmos dias da semana anteriores (média ≥ 200), últimos ~2 anos | média se houver nos últimos 90 dias |
 | Campos não informados | % de matrículas dos últimos 12 meses sem cor/raça, UF, município IBGE, idade (14–100), sexo, deficiência, esfera | média se cor/raça ≥ 15% ou UF ≥ 10% |
-| Datas incoerentes | matrícula fora da janela de inscrição da turma, turma ou inscrição invertida, concluída antes da matrícula, data futura | média se > 5% das matrículas recentes antes da abertura |
+| Datas futuras | matrícula com data posterior ao arquivo (datas de turma e de inscrição não são verificadas: turmas não são objeto de recomendação) | média |
 | Cursos com mais de um conteudista | mesmo código de curso com conteudistas diferentes | média |
 | Conteudistas com grafias diferentes | semelhança de Jaccard entre palavras (sem acentos e preposições) ≥ 0,6, ou palavras de um contidas nas do outro | média |
 | Códigos repetidos | códigos de matrícula repetidos, comparados às colisões esperadas por acaso (n² ÷ 2·16^d); pessoas com sexo ou cor/raça divergentes | informativo |
@@ -166,6 +178,13 @@ para os números. Cálculos em `bi/analise_curso.py`.
    plataforma antes × durante, descontando movimentos gerais (sazonalidade).
 5. **Pós-campanha**: compara os dias seguintes com o esperado (mesma base pré-campanha, com os dias da
    semana do próprio pós-campanha), para ver se o efeito persiste ou se houve só antecipação.
+
+**Alvos e gráficos:** uma campanha pode ter vários alvos do mesmo tipo (ex.: os cursos de uma trilha,
+separados por `|` no arquivo). Nas séries do painel, cada campanha só é desenhada onde diz respeito ao que o
+gráfico mostra: campanhas da plataforma inteira aparecem sempre; as de curso aparecem na análise daquele curso
+ou quando os filtros incluem o curso, sua temática ou seu conteudista; as de temática, conteudista, UF e região,
+quando o filtro ou o curso coincide. No teste placebo, só ficam de fora as janelas de outras campanhas que
+atingem o mesmo alvo (ou a plataforma inteira).
 
 **Limitações:** é uma análise observacional. Abertura de turmas, fim de prazos, outras ações simultâneas e
 indisponibilidade da plataforma também movem a série. Cadastre todas as campanhas e consulte os
