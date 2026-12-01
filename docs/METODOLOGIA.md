@@ -99,6 +99,26 @@ O nome original de cada matrícula fica na coluna `conteudista_original`.
 - Ordenações por taxa ou variação exigem ao menos 500 matrículas no período; o gráfico volume × crescimento
   exige ao menos 100 matrículas no mesmo período do ano anterior.
 
+### Relatório em PDF do conteudista
+
+Botão **Exportar PDF** no detalhe do conteudista. Uma página A4, para enviar ao parceiro; respeita todos os filtros
+da barra lateral (listados no rodapé, com a data de geração e a fonte: Portal Em Números - Dados Abertos).
+
+- **Frase de abertura**: matrículas, fatia do total da Escola no recorte, pessoas, municípios e conclusões. A
+  **posição no ranking** só aparece entre os 10 primeiros, e o **crescimento** só quando o YoY é positivo (o
+  documento é de reconhecimento; os números completos, inclusive quedas, estão nos indicadores).
+- **Indicadores**: matrículas (com YoY do período), pessoas distintas (e % das matrículas que foram a primeira da
+  pessoa na Escola), conclusões das matrículas do período (com a taxa de conclusão frente à da Escola) e municípios.
+- **Matrículas por mês**: 24 últimos meses fechados; os 12 mais recentes em cor cheia, para comparar com o ano
+  anterior.
+- **Cursos mais procurados**: 8 maiores do período e o que sobra em uma linha.
+- **Alcance por UF**: alunos distintos por 100 mil habitantes (IBGE); escala limitada ao 2º maior valor quando o
+  maior é 1,6 vez maior (o DF costuma ser), indicado com "+" na legenda.
+- **Quem são os alunos**: mulheres, pretos e pardos, interior, Norte/Nordeste e municípios dos dois quintis de
+  menor PIB per capita, frente à média da Escola no mesmo recorte.
+- **Trajetória**: matrículas, pessoas e conclusões desde a primeira matrícula, sem o filtro de período (os demais
+  filtros valem).
+
 ## Esplanada (Executivo Federal)
 
 - **Público**: matrículas com esfera "Federal" e poder "Executivo" informados no cadastro do aluno.

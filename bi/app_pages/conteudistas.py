@@ -8,12 +8,15 @@ O conteudista vem da própria base de matrículas (coluna ``conteudista``), ent�
 inclusive os que não estão no catálogo público. Indicadores de perfil são calculados sobre as matrículas
 (não sobre pessoas distintas), exceto alunos por 100 mil habitantes, que conta pessoas distintas.
 """
+import datetime as dt
+
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 import nucleo as nc
+import relatorio_conteudista as rel
 from config import CONTEUDISTA_ENAP
 
 f = nc.filtros()
@@ -322,8 +325,9 @@ with b, st.container(border=True, height="stretch"):
 
 # ----------------------------------------------------------------------------- detalhe
 st.subheader(":material/handshake: Detalhe do conteudista")
-sel = st.selectbox("Conteudista", rk.conteudista.tolist(), key="ct_sel",
-                   format_func=lambda c: f"{c} ({nc.compacto(rk.set_index('conteudista').mat[c])} matrículas)")
+c_sel, c_pdf = st.columns([4, 1], vertical_alignment="bottom")
+sel = c_sel.selectbox("Conteudista", rk.conteudista.tolist(), key="ct_sel",
+                      format_func=lambda c: f"{c} ({nc.compacto(rk.set_index('conteudista').mat[c])} matrículas)")
 r = rk.set_index("conteudista").loc[sel]
 with st.grid(5, gap="small"):
     st.metric("Matrículas no período", nc.compacto(r.mat), None if pd.isna(r["var"]) else nc.pct(r["var"], sinal=True),
@@ -378,3 +382,41 @@ with b, st.container(border=True, height="stretch"):
                                 "var": st.column_config.NumberColumn("vs anterior", format="percent"),
                                 "tx_conc": st.column_config.NumberColumn("Conclusão", format="percent")})
     nc.explicar("ct_cursos")
+
+# ----------------------------------------------------------------------------- PDF para o conteudista
+# Números calculados aqui (consultas com cache); o PDF só é montado quando o botão é clicado.
+w_sel, p_sel = f.where(extra=f"{CHAVE} = ?")
+conclusoes = nc.q1(f"SELECT count(*) FILTER (WHERE concluiu) AS c FROM matriculas {w_sel}", p_sel + [sel]).c
+m24_ini = (pd.Timestamp(mes.atual[1]).replace(day=1) - pd.DateOffset(months=23)).date()
+wm, pm = f.where(periodo=(m24_ini, mes.atual[1]), extra=f"{CHAVE} = ?")
+m24 = nc.q(f"""SELECT date_trunc('month', dia_matricula)::DATE AS m, count(*) AS n FROM matriculas {wm}
+               GROUP BY 1""", pm + [sel])
+m24["m"] = pd.to_datetime(m24.m)
+m24 = (m24.set_index("m").reindex(pd.date_range(m24_ini, mes.atual[1], freq="MS"), fill_value=0)
+       .rename_axis("m").reset_index())
+wh, ph = f.where(periodo=False, extra=f"{CHAVE} = ?")
+hist = nc.q1(f"""SELECT min(dia_matricula) AS estreia, count(*) AS mat, count(DISTINCT codigo_pessoa) AS pessoas,
+                        count(*) FILTER (WHERE concluiu) AS conclusoes FROM matriculas {wh}""", ph + [sel])
+dados_pdf = {
+    "nome": sel, "periodo_txt": f"{f.inicio:%d/%m/%Y} a {f.fim:%d/%m/%Y}", "filtros_txt": f.descricao(),
+    "ultimo_dia": ultimo, "mat": r.mat, "share": r.share, "pos": int(r.pos), "total_conteudistas": len(rk),
+    "pessoas": r.pessoas, "pct_novos": r.pct_novos, "conclusoes": conclusoes, "tx_conc": r.tx_conc,
+    "tx_conc_plat": plat.tx_conc, "municipios": r.municipios, "cursos": r.cursos, "yoy": r.yoy,
+    "mensal": m24, "cursos_tab": cc[["curso", "mat"]], "uf": uf[["cod_uf", "uf", "alcance"]], "malha": nc._malha("uf"),
+    "perfil": [("Mulheres", r.pct_fem, plat.pct_fem), ("Pretos e pardos", r.pct_negros, plat.pct_negros),
+               ("Moram no interior", r.pct_interior, plat.pct_interior),
+               ("Norte e Nordeste", r.pct_nne, plat.pct_nne),
+               ("Menor PIB per capita", r.pct_q12, plat.pct_q12)],
+    "historico": {"estreia": hist.estreia, "mat": hist.mat, "pessoas": hist.pessoas, "conclusoes": hist.conclusoes},
+}
+
+
+def _gerar_pdf(dados=dados_pdf) -> bytes:
+    return rel.pdf_conteudista({**dados, "gerado_em": dt.datetime.now()})
+
+
+c_pdf.download_button("Exportar PDF", _gerar_pdf, file_name=rel.nome_arquivo(sel, ultimo), mime="application/pdf",
+                      icon=":material/picture_as_pdf:", key="ct_pdf", width="stretch", on_click="ignore",
+                      help="Relatório de uma página para enviar ao conteudista: principais números do período, "
+                           "evolução mensal, cursos, alcance por UF, perfil dos alunos e trajetória na Escola. "
+                           "Respeita os filtros da barra lateral (listados no rodapé).")

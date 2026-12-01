@@ -1,6 +1,6 @@
 [project]
 name = "bi-evg"
-version = "1.5.1"
+version = "1.6.0"
 description = "BI local dos dados abertos de matrículas da Escola Virtual.Gov, cruzados com o IBGE e o catálogo oficial de cursos."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -11,6 +11,7 @@ dependencies = [
     "altair>=5",
     "pandas>=2.2",
     "numpy",
+    "reportlab>=4",
 ]
 
 [project.optional-dependencies]

@@ -3,6 +3,15 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] - 2026-12-01
+
+### Adicionado
+- Botão **Exportar PDF** no detalhe do conteudista (página Conteudistas): relatório de uma página A4 para enviar ao
+  parceiro, com frase de abertura, quatro indicadores (matrículas e YoY, pessoas alcançadas, conclusões e taxa vs
+  Escola, municípios), matrículas por mês em 24 meses, cursos mais procurados, mapa de alcance por UF, perfil dos
+  alunos frente à média da Escola e trajetória desde a estreia. Rodapé discreto com data de geração, filtros e
+  fonte (Portal Em Números). Novo módulo `bi/relatorio_conteudista.py`; nova dependência `reportlab`.
+
 ## [1.5.1] - 2026-11-30
 
 ### Adicionado

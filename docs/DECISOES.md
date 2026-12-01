@@ -3,6 +3,16 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.6.0 · PDF do conteudista (01/12/2026)
+
+- **reportlab desenhando em vetor** (não print do navegador nem PNG do Altair): o arquivo sai nítido, com ~50 KB, e
+  igual em Windows e Linux (fontes padrão do PDF; caracteres fora do WinAnsi viram "?").
+- **Tom de reconhecimento**: posição no ranking só entre os 10 primeiros e crescimento na frase só se positivo.
+  Quedas e taxa de conclusão abaixo da Escola continuam visíveis nos indicadores, sem destaque. Para mudar o corte
+  do ranking, é `pos <= 10` em `frase_principal`.
+- O PDF é montado **só no clique** (`download_button` com função); as consultas extras (série de 24 meses,
+  conclusões e trajetória) levam menos de 1 s mesmo para a Enap.
+
 ## v1.5.0 · Esplanada e acesso digital (29/11/2026)
 
 - **Adesão por órgão usa o SIAPE (Portal da Transparência)**, cadastro do mês mais recente, contando pessoas
