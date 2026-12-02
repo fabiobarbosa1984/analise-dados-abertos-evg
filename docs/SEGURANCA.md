@@ -82,9 +82,9 @@ arquivo adulterado); (d) dependência de software comprometida.
 | T11 | Download falsificado ou desviado (redirecionamento para fora, HTTP, porta estranha) | c | Só `https`, porta 443, domínios terminados em `.gov.br`, sem credenciais na URL; redirecionamentos revalidados; abridor só com tratador HTTPS e verificação de certificado | `bi/rede.py` |
 | T12 | Arquivo compactado malicioso (*zip slip*, *zip bomb*, arquivo gigante) | c | Extração de um membro por nome para destino fixo; teto de tamanho declarado e real; razão de compressão máxima 200:1; checagem de espaço em disco; teto de tamanho nos downloads | `rede.extrair_membro`, `rede.baixar` |
 | T13 | Base corrompida por carga com falha | c | Base nova montada à parte e trocada atomicamente só se tudo der certo; carga com perda acima de 5% é abortada | `atualizar.py` |
-| T14 | Escalada a partir do processo do painel | a | Usuário sem privilégios, código e dependências sem permissão de escrita, sistema de arquivos somente leitura (só `/dados`, `/config` e `/tmp` graváveis), sem *capabilities*, `no-new-privileges`; o painel não executa comandos do sistema | `Dockerfile`, `compose.yaml` |
+| T14 | Escalada a partir do processo do painel | a | Usuário sem privilégios, código e dependências sem permissão de escrita, sistema de arquivos somente leitura (só `/dados`, `/config` e `/tmp` graváveis), sem *capabilities*, `no-new-privileges`; o painel não executa comandos do sistema | `docker/Dockerfile`, `compose.yaml` |
 | T15 | Dependência ou imagem adulterada | d | `pip install --require-hashes --only-binary`; imagem-base fixada por *digest*; ações do CI fixadas por *commit*; `pip-audit` no CI | `docker/requirements.lock`, CI |
-| T16 | Vazamento de detalhes internos em erros | b | `showErrorDetails=none` no contêiner; erros de rede respondidos com texto genérico | Dockerfile, `protecao_http.py` |
+| T16 | Vazamento de detalhes internos em erros | b | `showErrorDetails=none` no contêiner; erros de rede respondidos com texto genérico | `docker/Dockerfile`, `protecao_http.py` |
 | T17 | Exposição de dados pessoais do SIAPE | — | O arquivo bruto (nomes, CPFs mascarados) é agregado por órgão e apagado na mesma execução, também se ela falhar | `bi/siape.py` |
 
 ## 4. Controles por camada
@@ -154,7 +154,7 @@ inicialização em linha, e o Vega (motor dos gráficos Altair) compila as expre
 de terceiros é carregado, `connect-src 'self'` impede enviar dados para fora, e os textos de dados e do usuário
 são escapados (T4).
 
-### 4.4 Contêiner (`Dockerfile`, `compose.yaml`)
+### 4.4 Contêiner (`docker/Dockerfile`, `compose.yaml`)
 
 - Imagem-base `python:3.14-slim-trixie`, **fixada por *digest***. Atualizações do Debian aplicadas no *build*
   (`apt-get upgrade`).
@@ -189,7 +189,7 @@ são escapados (T4).
   `persist-credentials: false`; *lint* completo, testes em Linux e Windows, `bandit` (falha em severidade alta) e
   `pip-audit --strict` sobre o *lock* da imagem.
 - Arquivos sensíveis fora do Git e da imagem: `.gitignore` (dados, `campanhas.csv`, `config/*`, `usuarios.txt`,
-  `.env`, certificados) e `.dockerignore` em modo lista de permissão (só `bi/`, `config.toml`, *lock* e CSVs de
+  `.env`, certificados) e `docker/Dockerfile.dockerignore` em modo lista de permissão (só `bi/`, `config.toml`, *lock* e `tabelas/` de
   referência entram no *build*).
 
 ## 5. Dados pessoais (LGPD)
@@ -314,7 +314,7 @@ sobre Debian. Código do projeto: MIT.
 - [ ] Atrás de proxy corporativo: `FORWARDED_ALLOW_IPS` com o IP dele.
 - [ ] Em Linux, pastas `data/` e `config/` com dono `10001:10001` e permissão `750`.
 - [ ] Se possível, restringir a saída do contêiner aos domínios da [§9](#9-endereços-externos-liberação-de-firewall).
-- [ ] Não rodar ao mesmo tempo a tarefa agendada do Windows e o contêiner sobre a mesma pasta de dados.
+- [ ] Não rodar outra carga (fora do contêiner) sobre a mesma pasta de dados.
 - [ ] Incluir `data/evg.duckdb` e `config/` no *backup* (a base pode ser refeita do zero em ~25 min; campanhas e
       usuários, não).
 - [ ] Rodar `trivy image` (ou equivalente) na imagem construída e reconstruir mensalmente.

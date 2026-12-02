@@ -190,7 +190,7 @@ st.subheader(":material/wifi: Acesso digital dos municípios")
 ano_censo = nc.q1("SELECT max(ano_censo) AS a FROM acesso_digital_municipio").a
 dg = nc.acesso_digital_por_faixa(f)
 if dg.empty:
-    st.info("Sem dados de acesso digital (Censo Escolar/INEP) na base. Rode atualizar.bat --referencias.",
+    st.info("Sem dados de acesso digital (Censo Escolar/INEP) na base. Rode `docker compose exec bi-evg python bi/atualizar.py --referencias`.",
             icon=":material/info:")
 else:
     st.caption(f"Proxy da infraestrutura digital local: escolas públicas municipais e estaduais do município (Censo "

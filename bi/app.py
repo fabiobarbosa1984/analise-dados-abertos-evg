@@ -10,7 +10,7 @@ st.set_page_config(page_title="BI · Escola Virtual.Gov", page_icon=str(nc.ASSET
 st.logo(str(nc.ASSETS / "logo-white.svg"), size="large", link="https://www.escolavirtual.gov.br")
 
 if not nc.DB.exists():
-    st.error("Base não encontrada. Rode primeiro `atualizar.bat` para baixar os dados.", icon=":material/error:")
+    st.error("Base não encontrada. No contêiner, a primeira carga começa sozinha e leva de 15 a 25 minutos; fora dele, rode `python bi/atualizar.py`.", icon=":material/error:")
     st.stop()
 
 paginas = {

@@ -6,7 +6,7 @@ Espera até o horário configurado (``BI_EVG_HORA``, padrão 07:00, no fuso ``TZ
 carga (:func:`atualizar.main`) num **processo filho** (a memória da carga volta ao sistema ao fim) e repete.
 Na partida, se ainda não há base, faz a primeira carga imediatamente.
 
-Fora do contêiner, prefira o Agendador de Tarefas do Windows (``agendar_atualizacao.ps1``) ou o cron.
+Fora do contêiner (desenvolvimento), rode a carga à mão: ``scripts/windows/atualizar.bat`` ou ``scripts/linux/atualizar.sh``.
 """
 from __future__ import annotations
 

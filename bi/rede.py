@@ -24,7 +24,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-#: Domínios aceitos (sufixo). Para acrescentar uma fonte fora do gov.br, inclua aqui e documente em SECURITY.md.
+#: Domínios aceitos (sufixo). Para acrescentar uma fonte fora do gov.br, inclua aqui e documente em docs/SEGURANCA.md §9.
 DOMINIOS_PERMITIDOS = (".gov.br",)
 USER_AGENT = "bi-evg/1.0 (painel de dados abertos)"
 MB = 1024 * 1024

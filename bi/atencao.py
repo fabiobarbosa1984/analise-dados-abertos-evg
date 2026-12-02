@@ -119,8 +119,8 @@ def q_atualizacao(ref: dt.date) -> Ponto:
         return Ponto("atualizacao", QUALIDADE_DADOS, "alta", titulo,
                      f"O arquivo carregado é de {arquivo:%d/%m/%Y}, **{atraso} dias atrás**.",
                      "Os números do painel não refletem os últimos dias.",
-                     "Verificar a tarefa agendada \"BI EVG - Atualizar base\" e o log em data/logs "
-                     "(ou rodar atualizar.bat).", h)
+                     "Verificar o log do contêiner (docker compose logs) e data/logs; para rodar agora: "
+                     "docker compose exec bi-evg python bi/atualizar.py.", h)
     if ult.linhas_rejeitadas:
         return Ponto("atualizacao", QUALIDADE_DADOS, "baixa", titulo,
                      f"Base atualizada (arquivo de {arquivo:%d/%m/%Y}); **{nc.n(ult.linhas_rejeitadas)} linha(s) "
@@ -342,8 +342,8 @@ def q_variantes_conteudista(ref: dt.date) -> Ponto:
                  f"**{_pl(len(pares), 'par', 'pares')}** de conteudistas com nomes muito parecidos, que podem ser a mesma instituição. "
                  f"Ex.: \"{pares[0][0]}\" e \"{pares[0][1]}\".",
                  "O volume e o ranking do parceiro ficam divididos entre as grafias.",
-                 "Revisar a lista: se forem a mesma instituição, incluir a grafia em conteudistas_padronizacao.csv "
-                 "(vale na próxima carga ou com atualizar.bat --reprocessar) e pedir a padronização do cadastro na "
+                 "Revisar a lista: se forem a mesma instituição, incluir a grafia em tabelas/conteudistas_padronizacao.csv "
+                 "(vale na próxima carga ou com bi/atualizar.py --reprocessar) e pedir a padronização do cadastro na "
                  "plataforma. Alguns pares são instituições diferentes de nome parecido, então confira antes.", ex)
 
 

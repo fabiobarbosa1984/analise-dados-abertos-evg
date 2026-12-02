@@ -42,6 +42,6 @@ encurtados e únicos, meses em barras com eixo ordinal, comparação grupo × re
 - Lógica nova calculável sem Streamlit vai para um módulo puro em `bi/` com testes próprios.
 - Se precisar de dados novos na base sintética, edite `tests/sintetico.py` sem consumir o gerador aleatório (use
   valores derivados de `seq`, como em `INSTITUICOES`), para não mudar os demais dados.
-- Documente: linha na tabela de páginas do `README.md`, seção em `docs/METODOLOGIA.md`, `CHANGELOG.md` (nova
+- Documente: linha na tabela de páginas do `README.md`, seção em `docs/METODOLOGIA.md`, `docs/CHANGELOG.md` (nova
   versão) e `version` do `pyproject.toml`; decisão relevante em `docs/DECISOES.md`.
 - Feche com a skill **verificar-painel**.

@@ -21,7 +21,7 @@ with st.grid(4, gap="small"):
 st.markdown(f"""
 ### Fontes
 - **Matrículas**: dados abertos da Escola Virtual.Gov (`dadosaberto.evg.gov.br`), snapshot diário completo de todas
-  as matrículas. Atualizado automaticamente pela tarefa agendada *BI EVG - Atualizar base*.
+  as matrículas. Atualizado automaticamente todos os dias às 07:00 pelo contêiner do painel.
 - **IBGE**: municípios e regiões (API de Localidades), população estimada **{int(ibge_uf.ap)}** (SIDRA 6579),
   Censo 2022 (SIDRA 4714 e 9605: cor ou raça), PIB municipal **{int(ibge_uf.ab)}** (SIDRA 5938) e malhas
   territoriais. Renovados a cada 90 dias.

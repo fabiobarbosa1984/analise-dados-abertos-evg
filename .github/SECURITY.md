@@ -2,7 +2,7 @@
 
 ## Versões cobertas
 
-Só a versão mais recente (ramo `main` e a última entrada do [CHANGELOG](CHANGELOG.md)) recebe correções de
+Só a versão mais recente (ramo `main` e a última entrada do [CHANGELOG](../docs/CHANGELOG.md)) recebe correções de
 segurança.
 
 ## Como relatar uma vulnerabilidade
@@ -24,8 +24,8 @@ públicos do IBGE, INEP e Portal da Transparência. Não tem cadastro de usuári
 
 ## Onde está o detalhe
 
-- **[docs/SEGURANCA.md](docs/SEGURANCA.md)**: modelo de ameaças, controles por camada, dados pessoais (LGPD),
+- **[docs/SEGURANCA.md](../docs/SEGURANCA.md)**: modelo de ameaças, controles por camada, dados pessoais (LGPD),
   resultado das varreduras, triagem da análise estática, riscos residuais, dependências e licenças, endereços
   externos e lista de verificação de implantação.
-- **[docs/CONTAINER.md](docs/CONTAINER.md)**: implantação em contêineres (imagem, compose, proxy, volumes,
+- **[docs/CONTAINER.md](../docs/CONTAINER.md)**: implantação em contêineres (imagem, compose, proxy, volumes,
   autenticação, TLS, atualização e operação).

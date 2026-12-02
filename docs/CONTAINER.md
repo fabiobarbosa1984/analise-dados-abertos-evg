@@ -35,17 +35,16 @@ navegador ──► porta 8501 ──► contêiner bi-evg (UID 10001, sistema d
 ## Primeira execução
 
 ```bash
-cp campanhas.exemplo.csv config/campanhas.csv   # ou copie o seu campanhas.csv atual
+cp tabelas/campanhas.exemplo.csv config/campanhas.csv   # se ainda não houver config/campanhas.csv
 docker compose up -d --build
 docker compose logs -f                           # sem base, a 1ª carga começa na hora (~15–25 min)
 ```
 
 Abra **http://127.0.0.1:8501**. Enquanto a primeira carga não termina, o painel mostra "Base não encontrada".
 
-Quem já usa o painel no Windows pode **reaproveitar a pasta `data/`** (é o padrão): a base existente é usada na
-hora, sem nova carga. Nesse caso, **desative a tarefa agendada do Windows**
-(`Unregister-ScheduledTask -TaskName "BI EVG - Atualizar base" -Confirm:$false`): duas cargas sobre a mesma
-pasta disputariam a base.
+Se a pasta `data/` já tem uma base (de uso anterior sem contêiner), ela é usada na hora, sem nova carga. A
+carga automática é só a do contêiner: não rode outra carga sobre a mesma pasta ao mesmo tempo (as duas
+disputariam a base).
 
 ## Configuração (variáveis)
 
@@ -138,7 +137,7 @@ docker compose up -d --build
 A imagem-base está fixada por *digest* e as dependências Python por *hash*: nada muda sem uma decisão explícita.
 Recomenda-se, **mensalmente**:
 
-1. Atualizar o *digest* da imagem-base (`ARG PYTHON_IMAGE` no `Dockerfile`):
+1. Atualizar o *digest* da imagem-base (`ARG PYTHON_IMAGE` em `docker/Dockerfile`):
 
    ```bash
    docker pull python:3.14-slim-trixie && docker inspect --format '{{index .RepoDigests 0}}' python:3.14-slim-trixie
@@ -171,7 +170,7 @@ Recomenda-se, **mensalmente**:
 |---|---|
 | `Permission denied` em `/dados` ou `/config` (Linux) | Posse das pastas: ver [Permissões](#permissões-das-pastas-linux) |
 | Contêiner reiniciado durante a carga (`OOMKilled`) | Aumente `mem_limit` ou reduza `BI_EVG_MEMORIA` |
-| "Base em uso" na carga | Outro processo abriu a base em modo escrita (ex.: a tarefa agendada do Windows). Use só um agendamento |
+| "Base em uso" na carga | Outro processo abriu a base em modo escrita (ex.: uma carga rodando fora do contêiner). Rode uma carga por vez |
 | Página carrega mas fica "conectando" pelo nome do servidor | Defina `BI_EVG_NOME` com o nome usado no navegador; atrás de proxy, ele precisa encaminhar WebSocket |
 | 429 (Too Many Requests) | Limite por IP. Atrás de proxy corporativo, todos parecem o mesmo IP: defina `FORWARDED_ALLOW_IPS` |
 | Senha não é pedida depois de criar `usuarios.txt` | Reinicie o contêiner (`docker compose restart`) |

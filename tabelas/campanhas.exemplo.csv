@@ -1,5 +1,5 @@
 nome;inicio;fim;tipo_filtro;valor_filtro;descricao
-# Copie este arquivo para campanhas.csv (que não é versionado) e cadastre as suas campanhas.
+# Copie este arquivo para config/campanhas.csv (que não é versionado) e cadastre as suas campanhas.
 # tipo_filtro: todos | curso | tematica | conteudista | uf | regiao
 # valor_filtro: nome exato como aparece no painel; vários alvos separados por | (vazio quando tipo_filtro = todos)
 # Nos gráficos, cada campanha só aparece onde o alvo coincide (curso, temática, conteudista, UF ou região).

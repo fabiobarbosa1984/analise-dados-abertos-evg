@@ -16,6 +16,13 @@ sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores fica
 - **Senha básica com PBKDF2** em vez de `htpasswd` do nginx: o comando grava direto no arquivo (com o terminal do
   Docker, redirecionar a saída misturaria o aviso "Senha:" no arquivo).
 - Para voltar a três contêineres, a versão 1.7.0 está no histórico do Git.
+- **Carga diária só no contêiner**: a tarefa agendada do Windows foi removida para não haver duas cargas sobre a
+  mesma base. Fora do contêiner, a carga é manual (`scripts/windows/atualizar.bat`). Para voltar a agendar no
+  Windows, o `agendar_atualizacao.ps1` está no histórico do Git (versão 1.7.0).
+- **Raiz enxuta**: na raiz ficam só os arquivos que as ferramentas exigem ali (`README.md`, `LICENSE`,
+  `pyproject.toml`, `requirements*.txt`, `compose.yaml`); o resto vai para pastas por assunto (`tabelas/`,
+  `config/`, `docker/`, `scripts/`, `docs/`, `.github/`, `.claude/`). `tests/test_estrutura.py` cobra a regra e
+  confere que caminhos no Dockerfile, atalhos e links da documentação existem.
 
 ## v1.7.0 · Contêineres e endurecimento (02/12/2026)
 
@@ -52,7 +59,7 @@ sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores fica
   Federal; **estatais e comandos militares** (na EVG seus empregados vêm com o poder vazio, então nunca entrariam no
   numerador e apareceriam com 0%).
 - **Correspondência instituição → órgão**: automática por nome normalizado/semelhança, com exceções no arquivo
-  versionado `orgaos_correspondencia.csv` (unidades internas somam no órgão: Receita, PGFN e Tesouro → Fazenda;
+  versionado `tabelas/orgaos_correspondencia.csv` (unidades internas somam no órgão: Receita, PGFN e Tesouro → Fazenda;
   órgãos da Presidência → Presidência). Órgãos repetidos no SIAPE com códigos antigos e novos são **consolidados**.
 - **Adesão acima de 100%** (ex.: MEC, MJSP, AEB) acontece porque a instituição é autodeclarada; esses órgãos ficam
   na tabela, mas **fora dos rankings**, com aviso. No total, cada órgão conta no máximo os seus servidores.
@@ -63,7 +70,7 @@ sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores fica
 
 ## v1.4.0 · Tratamentos pedidos pelo usuário
 
-- **Grafias de conteudista** unificadas pelo arquivo `conteudistas_padronizacao.csv`. Nome padrão escolhido: o
+- **Grafias de conteudista** unificadas pelo arquivo `tabelas/conteudistas_padronizacao.csv`. Nome padrão escolhido: o
   oficial/mais descritivo (FUNDACENTRO completo, "Enap - Escola Nacional...", "Ministério da Previdência Social",
   "Secretaria Especial da Receita Federal do Brasil", "Secretaria do Patrimônio da União - SPU", "Casa Civil da
   Presidência da República"). O usuário pode trocar editando o arquivo.

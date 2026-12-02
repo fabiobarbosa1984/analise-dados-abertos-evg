@@ -29,7 +29,7 @@ v = nc.versao_db()
 siape_ok = nc.q1("SELECT count(*) AS n FROM siape_orgao").n > 0
 if not siape_ok:
     st.warning("Sem os dados do SIAPE na base: a adesão por órgão não pode ser calculada. Rode "
-               "`atualizar.bat --referencias` com internet.", icon=":material/warning:")
+               "`docker compose exec bi-evg python bi/atualizar.py --referencias` com internet.", icon=":material/warning:")
 
 
 def bonito(nome: str) -> str:
@@ -391,7 +391,7 @@ with st.expander("Instituições federais sem órgão correspondente no SIAPE", 
                    FROM matriculas {JOIN} {wn} GROUP BY 1 ORDER BY 2 DESC""", pn)
     st.caption("Órgãos fora do SIAPE publicado (PF, PRF, Banco Central, estatais) ou com nomes antigos (ex.: "
                "ministérios extintos). Para ligar uma instituição a um órgão, acrescente uma linha em "
-               "orgaos_correspondencia.csv e rode atualizar.bat --referencias.")
+               "tabelas/orgaos_correspondencia.csv e rode `docker compose exec bi-evg python bi/atualizar.py --referencias`.")
     st.dataframe(sem, hide_index=True, height=300, key="es_sem_corr", alt="Instituições sem correspondência",
                  column_config={"instituicao": st.column_config.TextColumn("Instituição informada", width="large"),
                                 "pes": st.column_config.NumberColumn("Servidores com matrícula", format="localized"),

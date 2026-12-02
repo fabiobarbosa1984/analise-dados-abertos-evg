@@ -278,7 +278,7 @@ def test_streamlit_configurado_com_seguranca():
 
 
 def test_conteiner_endurecido():
-    dockerfile = (RAIZ / "Dockerfile").read_text(encoding="utf-8")
+    dockerfile = (RAIZ / "docker" / "Dockerfile").read_text(encoding="utf-8")
     assert "USER 10001:10001" in dockerfile and "--require-hashes" in dockerfile and "HEALTHCHECK" in dockerfile
     assert "@sha256:" in dockerfile and "STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none" in dockerfile
     assert 'CMD ["streamlit", "run", "bi/servidor.py"]' in dockerfile      # entrada com a proteção HTTP
@@ -289,7 +289,7 @@ def test_conteiner_endurecido():
     lock = (RAIZ / "docker" / "requirements.lock").read_text(encoding="utf-8")
     pacotes = [lin for lin in lock.splitlines() if "==" in lin and not lin.startswith("#")]
     assert pacotes and lock.count("--hash=sha256:") >= len(pacotes)        # todo pacote com hash
-    ignorar = (RAIZ / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    ignorar = (RAIZ / "docker" / "Dockerfile.dockerignore").read_text(encoding="utf-8").splitlines()
     assert ignorar[ignorar.index("*")] == "*" and "!data/" not in ignorar
 
 

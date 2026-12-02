@@ -1,11 +1,10 @@
+# Usado pelo docker/Dockerfile (o contexto do build é a raiz do projeto).
 # Lista de permissão: só entra na imagem o que a aplicação precisa (nada de dados, segredos, testes ou histórico).
 *
 !bi/
 !.streamlit/config.toml
 !docker/requirements.lock
-!conteudistas_padronizacao.csv
-!orgaos_correspondencia.csv
-!campanhas.exemplo.csv
+!tabelas/
 !LICENSE
 **/__pycache__
 **/*.pyc

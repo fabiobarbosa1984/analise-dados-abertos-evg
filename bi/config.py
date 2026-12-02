@@ -8,7 +8,7 @@ Variáveis de ambiente
 ---------------------
 BI_EVG_DADOS      Pasta de dados (padrão: ``<raiz do projeto>/data``). Contém a base DuckDB, downloads,
                   cache do IBGE, catálogo de cursos e logs.
-BI_EVG_CAMPANHAS  Arquivo de campanhas (padrão: ``<raiz do projeto>/campanhas.csv``).
+BI_EVG_CAMPANHAS  Arquivo de campanhas (padrão: ``<raiz do projeto>/config/campanhas.csv``, o mesmo do contêiner).
 BI_EVG_OFFLINE    Se ``1``, nenhum dado de referência (IBGE, catálogo) é baixado: usa-se apenas o que já
                   está em disco. Usado nos testes e útil em máquinas sem internet.
 """
@@ -37,10 +37,14 @@ DIR_CATALOGO = DADOS / "catalogo"
 ESTADO = DADOS / "estado.json"
 
 #: Campanhas cadastradas pelo usuário (texto, separador ``;``).
-ARQ_CAMPANHAS = Path(os.environ.get("BI_EVG_CAMPANHAS", RAIZ / "campanhas.csv")).resolve()
+ARQ_CAMPANHAS = Path(os.environ.get("BI_EVG_CAMPANHAS", RAIZ / "config" / "campanhas.csv")).resolve()
 
-#: Padronização de nomes de conteudista (versionado; separador ``;``, colunas ``de`` e ``para``).
-ARQ_PADRONIZACAO = RAIZ / "conteudistas_padronizacao.csv"
+#: Tabelas de apoio versionadas e editáveis pelo usuário (padronização de conteudistas, órgãos do SIAPE, modelo de
+#: campanhas).
+TABELAS = RAIZ / "tabelas"
+
+#: Padronização de nomes de conteudista (separador ``;``, colunas ``de`` e ``para``).
+ARQ_PADRONIZACAO = TABELAS / "conteudistas_padronizacao.csv"
 
 #: Nome padrão da Enap. Em curso que tem a Enap e um parceiro como conteudistas, prevalece o parceiro.
 CONTEUDISTA_ENAP = "Enap - Escola Nacional de Administração Pública"

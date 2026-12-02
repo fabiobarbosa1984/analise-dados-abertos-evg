@@ -22,8 +22,9 @@ Rode na raiz do projeto (`c:/Projetos/BI.EVG`), nesta ordem, parando para corrig
    `.venv/Scripts/python.exe scripts/verificar_paginas.py <pagina> [<pagina> ...] --graficos`
    Para testar filtros: `--filtro f_periodo="Todo o histórico"`, `--filtro f_regioes=Norte`,
    `--filtro f_digitais="1. Muito baixo"` (listas separadas por `|`).
-   Se mudou o pipeline: `atualizar.bat --reprocessar` (~12 min, em segundo plano) ou `--referencias` (~1 min)
-   antes de abrir as páginas.
+   Se mudou o pipeline: `docker compose exec bi-evg python bi/atualizar.py --reprocessar` (contêiner ligado; reconstrua a imagem antes)
+   ou `scripts\windows\atualizar.bat --reprocessar` (sem contêiner); ~12 min, em segundo plano. `--referencias`
+   leva ~1 min. Faça isso antes de abrir as páginas.
 
 4. **Olhe os PNGs** dos gráficos novos ou alterados em `data/tmp/graficos/<key>.png` (ferramenta Read). Procure:
    rótulos sobrepostos; nomes longos truncados para o mesmo texto (barras empilhadas no mesmo lugar); eixos com

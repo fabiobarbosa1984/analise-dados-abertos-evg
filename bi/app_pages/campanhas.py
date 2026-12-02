@@ -86,7 +86,7 @@ with st.container(border=True):
         if st.button("Salvar campanha", icon=":material/save:", key="cp_salvar", type="primary"):
             try:
                 nc.salvar_campanha(nome, inicio, fim, tipo, valores, descricao)
-                st.toast("Campanha salva em campanhas.csv.", icon=":material/check_circle:")
+                st.toast("Campanha salva em config/campanhas.csv.", icon=":material/check_circle:")
             except (OSError, ValueError) as e:
                 st.error(f"Não foi possível salvar: {nc.md(e)}", icon=":material/error:")
 

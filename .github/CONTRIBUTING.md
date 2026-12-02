@@ -55,7 +55,7 @@ Para desenvolver o painel com dados reais, rode `python bi/atualizar.py` uma vez
 
 ## Dados e privacidade
 
-- Nunca versione a pasta `data/` nem o `campanhas.csv` (já estão no `.gitignore`).
+- Nunca versione a pasta `data/` nem a pasta `config/` (campanhas e senhas; já estão no `.gitignore`).
 - Os dados de matrícula são anonimizados na origem; não tente reidentificar pessoas nem publique recortes
   tão pequenos que permitam isso.
 

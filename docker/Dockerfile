@@ -11,7 +11,7 @@
 #   - preparada para sistema de arquivos somente leitura (bytecode pré-compilado, HOME em /tmp);
 #   - verificação de saúde no endpoint do Streamlit.
 #
-# Build:  docker build -t bi-evg:1.8.0 .        (ou docker compose build)
+# Build, na raiz do projeto:  docker build -f docker/Dockerfile -t bi-evg:1.8.0 .   (ou docker compose build)
 
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
@@ -48,7 +48,8 @@ COPY --from=dependencias /opt/venv /opt/venv
 WORKDIR /app
 COPY bi/ bi/
 COPY .streamlit/config.toml .streamlit/config.toml
-COPY conteudistas_padronizacao.csv orgaos_correspondencia.csv campanhas.exemplo.csv LICENSE ./
+COPY tabelas/ tabelas/
+COPY LICENSE ./
 RUN /opt/venv/bin/python -m compileall -q /app/bi /opt/venv/lib \
  && chmod -R a-w /app /opt/venv
 

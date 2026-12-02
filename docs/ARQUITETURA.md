@@ -7,7 +7,7 @@ flowchart LR
         B[api-evg.enap.gov.br<br/>catálogo CSV + API de cursos]
         C[servicodados.ibge.gov.br<br/>municípios, população, PIB,<br/>Censo 2022, malhas]
     end
-    subgraph "bi/atualizar.py (tarefa agendada)"
+    subgraph "bi/atualizar.py (carga diária)"
         D[download com retomada<br/>+ verificação de ETag]
         E[extração e carga<br/>CSV → matriculas_bruta]
         F[enriquecimento<br/>IBGE + colunas analíticas]
@@ -46,8 +46,7 @@ flowchart LR
 
 ## Implantação
 
-Uso local: `streamlit run bi/app.py` em `127.0.0.1:8501` e a tarefa agendada do sistema operacional. Uso
-compartilhado: **um contêiner** ([CONTAINER.md](CONTAINER.md)) rodando `bi/servidor.py`, que serve o mesmo painel
+Desenvolvimento: `streamlit run bi/app.py` em `127.0.0.1:8501` e cargas manuais. Uso: **um contêiner** ([CONTAINER.md](CONTAINER.md)) rodando `bi/servidor.py`, que serve o mesmo painel
 como aplicação ASGI (`st.App`) com a proteção HTTP (`bi/protecao_http.py`) e o agendador da carga diária:
 
 ```mermaid
@@ -86,7 +85,7 @@ flowchart LR
 | `bi/relatorio_conteudista.py` | PDF de uma página do conteudista (reportlab, tudo em vetor; puro, recebe os números prontos) |
 | `bi/analise_curso.py` | Cálculos puros da Análise de curso e do gráfico dos 10 maiores (sazonalidade, picos, extremos, séries) |
 | `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) e opções de segurança do servidor |
-| `Dockerfile`, `compose.yaml`, `docker/` | Imagem, serviço único e *lock* de dependências com *hash* |
+| `docker/` (Dockerfile, .dockerignore, lock), `compose.yaml` | Imagem, serviço único e *lock* de dependências com *hash* |
 | `tests/` | Testes automatizados com dados sintéticos |
 
 ## Gráficos e mapas

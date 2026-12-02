@@ -11,7 +11,7 @@ página Esplanada, e a correspondência entre a instituição informada pelo alu
 - Correspondência (:func:`casar_orgaos`): nomes normalizados (sem acentos, preposições e "Fundação"; "Instituto
   Federal de Educação, Ciência e Tecnologia de X" = "Instituto Federal de X"), palavras comparadas pelo começo
   (abreviações como "MIN DESENV" casam com "Ministério do Desenvolvimento"). Casos especiais no arquivo versionado
-  ``orgaos_correspondencia.csv``.
+  ``tabelas/orgaos_correspondencia.csv``.
 
 Uso: ``python bi/siape.py [--forcar]``.
 """
@@ -31,11 +31,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rede  # noqa: E402
-from config import DADOS, RAIZ, offline  # noqa: E402
+from config import DADOS, TABELAS, offline  # noqa: E402
 
 DIR = DADOS / "siape"
 ARQ = DIR / "servidores_por_orgao.csv"
-ARQ_ALIASES = RAIZ / "orgaos_correspondencia.csv"
+ARQ_ALIASES = TABELAS / "orgaos_correspondencia.csv"
 URL = "https://portaldatransparencia.gov.br/download-de-dados/servidores/{aaaamm}_Servidores_SIAPE"
 VALIDADE_DIAS = 30
 #: Tetos de tamanho (o ZIP real tem ~100 MB e o cadastro ~1 GB).
@@ -97,7 +97,7 @@ def semelhanca(a: list[str], b: list[str]) -> float:
 
 
 def ler_aliases(arquivo: Path | None = None) -> dict[str, str]:
-    """``orgaos_correspondencia.csv``: ``instituicao;orgao_siape`` (nome do órgão como no SIAPE ou código)."""
+    """``tabelas/orgaos_correspondencia.csv``: ``instituicao;orgao_siape`` (nome do órgão como no SIAPE ou código)."""
     arquivo = arquivo or ARQ_ALIASES
     if not arquivo.exists():
         return {}

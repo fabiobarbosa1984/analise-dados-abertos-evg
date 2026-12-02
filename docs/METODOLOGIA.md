@@ -77,9 +77,9 @@ demais filtros valem):
 **Tratamentos na carga** (`bi/atualizar.py`, função `tratar_conteudistas`), aplicados a cada atualização e no
 `--reprocessar`:
 
-1. **Padronização de grafias** pelo arquivo `conteudistas_padronizacao.csv` (colunas `de;para`, versionado). Hoje
+1. **Padronização de grafias** pelo arquivo `tabelas/conteudistas_padronizacao.csv` (colunas `de;para`, versionado). Hoje
    unifica FUNDACENTRO, Enap/Fundação Enap, Previdência Social, Receita Federal, SPU e Casa Civil/Presidência da
-   República. Para unificar outra instituição, acrescente uma linha e rode `atualizar.bat --reprocessar`.
+   República. Para unificar outra instituição, acrescente uma linha e rode `docker compose exec bi-evg python bi/atualizar.py --reprocessar`.
 2. **Enap com parceiro**: em curso que tem a Enap e outro conteudista, as matrículas atribuídas à Enap passam ao
    parceiro (com mais de um parceiro, ao de mais matrículas no curso). A Enap só fica como conteudista nos cursos
    em que é a única.
@@ -127,7 +127,7 @@ da barra lateral (listados no rodapé, com a data de geração e a fonte: Portal
   exercício fora do Executivo Federal (estados, municípios, Judiciário, Legislativo, MP, ex-territórios). Polícia
   Federal, PRF, Banco Central e estatais não estão no SIAPE publicado e ficam sem adesão.
 - **Correspondência** instituição → órgão (`bi/siape.py`): nome normalizado idêntico; senão, semelhança de palavras
-  comparadas pelo começo (≥ 0,75 e sem empate próximo); casos especiais em `orgaos_correspondencia.csv` (unidades
+  comparadas pelo começo (≥ 0,75 e sem empate próximo); casos especiais em `tabelas/orgaos_correspondencia.csv` (unidades
   internas como Receita Federal e Tesouro somam no Ministério da Fazenda; órgãos da Presidência, na Presidência).
 - **Adesão** = servidores distintos com matrícula no período ÷ servidores do órgão. Rankings de adesão só com órgãos
   de 100 servidores ou mais. **Pasta** = órgão superior no SIAPE (ministério de vinculação). **Natureza** pelo nome:

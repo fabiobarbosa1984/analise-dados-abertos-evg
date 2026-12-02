@@ -1,7 +1,7 @@
 # Dados (baixados/gerados localmente; dezenas de GB) - nunca versionar
 data/
 
-# Campanhas cadastradas pelo usuário (use campanhas.exemplo.csv como modelo)
+# Campanhas cadastradas pelo usuário (use tabelas/campanhas.exemplo.csv como modelo)
 campanhas.csv
 
 # Ambiente Python

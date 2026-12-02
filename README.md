@@ -35,30 +35,32 @@ para todas as páginas.
 
 ## Começando
 
+### Em contêiner (Docker): o modo de uso
+
 ```bash
 git clone <url-do-repositório> bi-evg && cd bi-evg
-python -m venv .venv
-source .venv/bin/activate                      # Windows: .venv\Scripts\activate
-python -m pip install -r requirements.txt
-cp campanhas.exemplo.csv campanhas.csv         # Windows: copy campanhas.exemplo.csv campanhas.csv
-python bi/atualizar.py                         # 1ª carga: baixa ~1,6 GB e processa ~25 milhões de matrículas
-python -m streamlit run bi/app.py              # http://localhost:8501
-```
-
-No Windows há atalhos (`atualizar.bat`, `abrir_dashboard.bat`) e um script para agendar a atualização
-diária (`agendar_atualizacao.ps1`). Requisitos, agendamento no Linux/macOS, comandos e solução de problemas
-estão em **[docs/OPERACAO.md](docs/OPERACAO.md)**.
-
-### Em contêineres (Docker)
-
-```bash
-cp campanhas.exemplo.csv config/campanhas.csv
+cp tabelas/campanhas.exemplo.csv config/campanhas.csv
 docker compose up -d --build                   # http://127.0.0.1:8501 (1ª carga automática, ~25 min)
 ```
 
 Um contêiner só, endurecido (sem privilégios, somente leitura, sem *capabilities*): o painel já traz cabeçalhos de
-segurança, limites por IP e senha opcional, e faz a carga diária às 07:00. Roteiro completo, HTTPS e senha em
-**[docs/CONTAINER.md](docs/CONTAINER.md)**; controles e verificações em **[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
+segurança, limites por IP e senha opcional, e faz a **carga diária às 07:00** sozinho. Roteiro completo, HTTPS e
+senha em **[docs/CONTAINER.md](docs/CONTAINER.md)**; controles e verificações em
+**[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
+
+### Sem contêiner (desenvolvimento)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate                      # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-dev.txt
+cp tabelas/campanhas.exemplo.csv config/campanhas.csv
+python bi/atualizar.py                         # carga: baixa ~1,6 GB e processa ~25 milhões de matrículas
+python -m streamlit run bi/app.py              # http://localhost:8501
+```
+
+Atalhos em `scripts/windows/` (`abrir_painel.bat`, `atualizar.bat`) e `scripts/linux/`. Sem contêiner não há
+carga automática: rode `atualizar` quando quiser dados novos. Detalhes em **[docs/OPERACAO.md](docs/OPERACAO.md)**.
 
 ## Como funciona
 
@@ -80,13 +82,13 @@ IBGE (população, PIB, Censo) ───┘     (troca atômica: a base só muda
 | [docs/METODOLOGIA.md](docs/METODOLOGIA.md) | Definição de todos os indicadores, testes estatísticos e limitações |
 | [docs/DICIONARIO_DE_DADOS.md](docs/DICIONARIO_DE_DADOS.md) | Tabelas e colunas da base |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Fluxo de dados, módulos e decisões de projeto |
-| [docs/OPERACAO.md](docs/OPERACAO.md) | Instalação, agendamento, comandos e solução de problemas |
-| [docs/CONTAINER.md](docs/CONTAINER.md) | Execução com Docker: serviços, variáveis, autenticação, HTTPS, atualização da imagem |
+| [docs/CONTAINER.md](docs/CONTAINER.md) | Execução com Docker: variáveis, senha, HTTPS, operação, atualização da imagem |
+| [docs/OPERACAO.md](docs/OPERACAO.md) | Uso sem contêiner (desenvolvimento), comandos da carga e solução de problemas |
 | [docs/SEGURANCA.md](docs/SEGURANCA.md) | Modelo de ameaças, controles, LGPD, varreduras, riscos residuais, endereços externos e licenças |
-| [SECURITY.md](SECURITY.md) | Como relatar uma vulnerabilidade |
 | [docs/DECISOES.md](docs/DECISOES.md) | Registro de decisões de dados e de produto |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Como contribuir e convenções do código |
-| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Histórico de versões |
+| [.github/SECURITY.md](.github/SECURITY.md) | Como relatar uma vulnerabilidade |
+| [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | Como contribuir e convenções do código |
 
 ## Testes
 
@@ -127,13 +129,18 @@ bi/
   servidor.py          entrada do contêiner: painel + proteção HTTP + agendador, num processo
   protecao_http.py     cabeçalhos de segurança, limites por IP e senha opcional (sem proxy à parte)
   assets/, static/     logotipos, ícone e fonte Georama servida localmente
-.streamlit/config.toml tema visual e opções de segurança do servidor
-Dockerfile, compose.yaml, docker/   imagem, serviço único e lock de dependências com hash
-config/                campanhas e senhas no modo contêiner (não versionados)
-docs/                  documentação
+tabelas/               tabelas de apoio editáveis (versionadas): padronização de conteudistas, órgãos do SIAPE,
+                       modelo de campanhas
+config/                configuração local, não versionada: campanhas.csv e usuarios.txt (senha opcional)
+data/                  base DuckDB, downloads e logs (não versionada)
+docker/                Dockerfile, .dockerignore e lock de dependências com hash
+compose.yaml           o contêiner (docker compose up -d --build)
+docs/                  documentação e histórico de versões
 tests/                 testes automatizados e gerador de dados sintéticos
-scripts/               atalhos para Linux/macOS e verificar_paginas.py (páginas na base real + PNG dos gráficos)
-CLAUDE.md, .claude/    orientação e roteiros para sessões do Claude Code (ver docs/DECISOES.md)
+scripts/               windows/ e linux/ (atalhos sem contêiner) e verificar_paginas.py (páginas na base real)
+.streamlit/config.toml tema visual e opções de segurança do servidor
+.github/               integração contínua, modelos de issue, CONTRIBUTING e SECURITY
+.claude/               orientação (CLAUDE.md) e roteiros para sessões do Claude Code
 ```
 
 ## Fontes de dados

@@ -1,9 +1,9 @@
 # BI local · Matrículas da Escola Virtual.Gov (EVG/Enap)
 
 Painel Streamlit + DuckDB sobre os dados abertos diários de matrículas da EVG (~24 milhões de linhas), cruzados com
-IBGE, catálogo de cursos, Censo Escolar/INEP (acesso digital) e SIAPE (servidores federais). Tudo roda local, em
-Windows. Este arquivo é a orientação para sessões do Claude; o porquê das escolhas está em
-[docs/DECISOES.md](docs/DECISOES.md).
+IBGE, catálogo de cursos, Censo Escolar/INEP (acesso digital) e SIAPE (servidores federais). Em uso, roda num
+contêiner Docker (que faz a carga diária); o desenvolvimento é local, em Windows. Este arquivo é a orientação para sessões do Claude; o porquê das escolhas está em
+[docs/DECISOES.md](../docs/DECISOES.md).
 
 ## Quem usa e como prefere trabalhar
 
@@ -23,10 +23,10 @@ Windows. Este arquivo é a orientação para sessões do Claude; o porquê das e
 
 | Tarefa | Comando |
 |---|---|
-| Abrir o painel | `abrir_dashboard.bat` ou `.venv\Scripts\python.exe -m streamlit run bi/app.py` |
-| Carga diária (baixa o arquivo e recarrega, ~15–25 min) | `atualizar.bat` |
-| Refazer colunas/tratamentos sem baixar (~12 min) | `atualizar.bat --reprocessar` |
-| Só referências (IBGE, catálogo, INEP, SIAPE), sem recarregar matrículas (~1 min) | `atualizar.bat --referencias` |
+| Abrir o painel local (se o contêiner estiver ligado, use `--server.port 8502`) | `scripts\windows\abrir_painel.bat` ou `.venv\Scripts\python.exe -m streamlit run bi/app.py` |
+| Carga (baixa o arquivo e recarrega, ~15–25 min) | com o contêiner ligado: `docker compose exec bi-evg python bi/atualizar.py`; sem ele: `scripts\windows\atualizar.bat` |
+| Refazer colunas/tratamentos sem baixar (~12 min) | o mesmo comando com `--reprocessar` |
+| Só referências (IBGE, catálogo, INEP, SIAPE), sem recarregar matrículas (~1 min) | o mesmo comando com `--referencias` |
 | Lint | `.venv/Scripts/python.exe -m ruff check bi tests scripts` |
 | Testes (base sintética, ~3,5 min, ~300 testes) | `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` |
 | Páginas na base **real** (erros, tempo, PNG dos gráficos) | `.venv/Scripts/python.exe scripts/verificar_paginas.py [pagina ...] [--graficos]` |
@@ -55,13 +55,17 @@ truncados iguais, escalas) antes de dar por pronto.
   `escapar_markdown`), `bi/rede.py` (downloads só HTTPS/`.gov.br`, tetos, ZIP seguro), `bi/agendador.py` (carga
   diária no contêiner), `bi/servidor.py` (entrada do contêiner: `st.App` com o middleware de
   `bi/protecao_http.py`, que faz o papel de proxy, e o agendador), `bi/saude.py` (healthcheck). Contêiner:
-  `Dockerfile`, `compose.yaml` (um serviço), `docker/requirements.lock` (com hash; regerar ao mudar dependência,
+  `docker/Dockerfile` (+ `Dockerfile.dockerignore`), `compose.yaml` (um serviço), `docker/requirements.lock` (com hash; regerar ao mudar dependência,
   comando em `docs/CONTAINER.md`), `config/` (campanhas e `usuarios.txt`, não versionados). Segurança documentada
   em `docs/SEGURANCA.md`. Uso local continua em `bi/app.py`.
 - `bi/atencao.py` (verificações da página Pontos de atenção), `bi/analise_curso.py` (cálculos puros da análise de
   curso), `bi/campanha.py` (efeito de campanhas): funções puras, testadas.
-- Arquivos versionados editáveis pelo usuário: `conteudistas_padronizacao.csv` (grafias de conteudista),
-  `orgaos_correspondencia.csv` (instituição EVG → órgão SIAPE), `campanhas.exemplo.csv` (`campanhas.csv` é local).
+- Arquivos versionados editáveis pelo usuário, em `tabelas/`: `conteudistas_padronizacao.csv` (grafias de
+  conteudista), `orgaos_correspondencia.csv` (instituição EVG → órgão SIAPE), `campanhas.exemplo.csv`. As campanhas
+  cadastradas ficam em `config/campanhas.csv` (local, não versionado, o mesmo arquivo no contêiner).
+- Organização da raiz: só `README.md`, `LICENSE`, `pyproject.toml`, `requirements*.txt`, `compose.yaml` e pastas
+  (`tests/test_estrutura.py` cobra). Docs e histórico em `docs/` (`docs/CHANGELOG.md`), CONTRIBUTING/SECURITY em
+  `.github/`, este arquivo em `.claude/`.
 - `tests/`: `sintetico.py` gera os dados de teste (inclui IBGE, catálogo, INEP e SIAPE agregados);
   `conftest.py` roda o pipeline real sobre eles; `test_paginas.py` descobre as páginas sozinho.
 - `docs/`: METODOLOGIA (definições), DICIONARIO_DE_DADOS, ARQUITETURA, OPERACAO, DECISOES.
@@ -88,7 +92,7 @@ truncados iguais, escalas) antes de dar por pronto.
   coluna variável em SQL só de dicionário fixo. Bandit sem alerta novo; nova exceção exige `# nosec Bxxx  # motivo`
   e entrada em `docs/SEGURANCA.md` §7.
 - Lógica nova e testável vai para módulo puro (`analise_curso.py`, `atencao.py`, `siape.py`...) com teste em `tests/`.
-- Toda entrega atualiza: `CHANGELOG.md` (nova versão), `version` em `pyproject.toml`, `README.md` (tabela de
+- Toda entrega atualiza: `docs/CHANGELOG.md` (nova versão), `version` em `pyproject.toml`, `README.md` (tabela de
   páginas), `docs/METODOLOGIA.md` e, se mexer na base, `docs/DICIONARIO_DE_DADOS.md` / `docs/ARQUITETURA.md`;
   decisões de dados novas vão em `docs/DECISOES.md`.
 
@@ -112,8 +116,8 @@ truncados iguais, escalas) antes de dar por pronto.
 - O Write/Edit pode transformar escapes `\uXXXX` em caracteres invisíveis (bidi) e o bandit acusa B613: para
   esses escapes, gere o arquivo por script.
 - O painel pode estar rodando em contêiner (`docker compose ps`); ele usa a mesma `data/` e faz a carga às 07:00.
-  Não deixe o contêiner ligado junto com a tarefa agendada do Windows (`atualizar.bat`): as cargas disputariam a
-  base.
+  Com ele ligado, rode cargas por `docker compose exec bi-evg ...`, não pelo `atualizar.bat` (duas cargas
+  disputariam a base). Não há mais tarefa agendada no Windows: a carga diária é do contêiner.
 - Gráficos com `facet` não aceitam `altura` em `nc.grafico` (defina `width`/`height` no gráfico interno).
 - DuckDB: `count(DISTINCT x)` sobre 24 milhões é caro; agrupar por `hash()` é ~10× mais rápido que por VARCHAR.
 - Dados baixados são não confiáveis: pasta própria em `data/`, lidos só pelo DuckDB. **Dados pessoais** (ex.: nomes

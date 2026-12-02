@@ -13,7 +13,7 @@ Observações:
 - Cada arquivo é um snapshot COMPLETO (todas as matrículas desde o início), então a carga
   substitui a tabela inteira. Um histórico resumido de cada carga é mantido.
 - A base nova é montada em um arquivo temporário e só substitui a atual se tudo der certo.
-- Conteudistas: grafias padronizadas por ``conteudistas_padronizacao.csv``; em curso que tem a Enap e
+- Conteudistas: grafias padronizadas por ``tabelas/conteudistas_padronizacao.csv``; em curso que tem a Enap e
   um parceiro, prevalece o parceiro (com mais de um, o de mais matrículas). O nome original fica em ``conteudista_original``.
 - Referências externas: IBGE (``ibge.py``), catálogo (``catalogo.py``), acesso digital das escolas públicas por
   município (Censo Escolar/INEP, ``inep.py``) e servidores do Executivo Federal por órgão (SIAPE, ``siape.py``).
@@ -287,7 +287,7 @@ WHERE r.raca <> 'Total';
 
 def ler_padronizacao(arquivo: Path | None = None) -> list[tuple[str, str]]:
     """
-    Lê ``conteudistas_padronizacao.csv`` (``de;para``; ``#`` = comentário). Encadeamentos (A→B, B→C) viram
+    Lê ``tabelas/conteudistas_padronizacao.csv`` (``de;para``; ``#`` = comentário). Encadeamentos (A→B, B→C) viram
     A→C; linhas com ``de == para`` ou incompletas são ignoradas. Sem arquivo, devolve lista vazia.
     """
     arquivo = arquivo or ARQ_PADRONIZACAO
@@ -665,7 +665,7 @@ def limpar_downloads_antigos() -> None:
 
 # ----------------------------------------------------------------------------- principal
 def main() -> int:
-    """Ponto de entrada da linha de comando. Devolve 0 em sucesso e 1 em falha (código usado pela tarefa agendada)."""
+    """Ponto de entrada da linha de comando. Devolve 0 em sucesso e 1 em falha (código registrado pelo agendador)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--forcar", action="store_true", help="recarrega mesmo sem mudança no arquivo")
     ap.add_argument("--arquivo", type=Path, help="usa um arquivo .rar/.zip já baixado")
