@@ -1,5 +1,6 @@
 """
-Agendador da atualização diária no contêiner (serviço ``atualizador`` do ``compose.yaml``).
+Agendador da atualização diária no contêiner. Roda como linha de execução do próprio painel (``bi/servidor.py``,
+com ``BI_EVG_AGENDAR=1``) ou sozinho (``python bi/agendador.py``).
 
 Espera até o horário configurado (``BI_EVG_HORA``, padrão 07:00, no fuso ``TZ``/America/Sao_Paulo), roda a
 carga (:func:`atualizar.main`) num **processo filho** (a memória da carga volta ao sistema ao fim) e repete.
@@ -15,6 +16,7 @@ import multiprocessing
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -54,9 +56,8 @@ def rodar_carga() -> int:
     return proc.exitcode or 0
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s agendador: %(message)s")
-    hora = ler_hora(os.environ.get("BI_EVG_HORA"))
+def laco(hora: dt.time) -> None:
+    """Primeira carga (se não houver base) e depois uma carga por dia, para sempre."""
     if not DB.exists():
         log.info("Base ausente: primeira carga agora.")
         log.info("Primeira carga terminou com código %s.", rodar_carga())
@@ -67,6 +68,34 @@ def main() -> None:
             time.sleep(min(falta, 300))       # acorda a cada 5 min (relógio ajustado, contêiner pausado)
         codigo = rodar_carga()
         log.info("Atualização terminou com código %s.", codigo)
+
+
+def _laco_protegido(hora: dt.time) -> None:
+    while True:                                # uma falha inesperada não derruba o painel nem para o agendamento
+        try:
+            laco(hora)
+        except Exception:  # noqa: BLE001
+            log.exception("Agendador falhou; recomeça em 5 minutos.")
+            time.sleep(300)
+
+
+def iniciar_em_segundo_plano() -> threading.Thread:
+    """Inicia o agendador numa linha de execução do processo do painel (a carga em si roda em processo filho)."""
+    hora = ler_hora(os.environ.get("BI_EVG_HORA"))     # valida já na partida: horário errado impede de subir
+    if not log.handlers:                               # mensagens no log do contêiner (docker logs)
+        saida = logging.StreamHandler()
+        saida.setFormatter(logging.Formatter("%(asctime)s %(levelname)s agendador: %(message)s"))
+        log.addHandler(saida)
+        log.setLevel(logging.INFO)
+        log.propagate = False
+    t = threading.Thread(target=_laco_protegido, args=(hora,), name="agendador", daemon=True)
+    t.start()
+    return t
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s agendador: %(message)s")
+    laco(ler_hora(os.environ.get("BI_EVG_HORA")))
 
 
 if __name__ == "__main__":

@@ -1,84 +1,41 @@
-# BI EVG em contêineres. Uso: docker compose up -d --build     (detalhes em docs/CONTAINER.md)
+# BI EVG em UM contêiner. Uso: docker compose up -d --build     (detalhes em docs/CONTAINER.md)
 #
-#   proxy        nginx sem privilégios; ÚNICA porta publicada (127.0.0.1:8080 por padrão); cabeçalhos de segurança,
-#                limite de requisições, autenticação básica opcional.
-#   painel       Streamlit; base montada SOMENTE LEITURA; rede interna, SEM acesso à internet.
-#   atualizador  carga diária (07:00) e a primeira carga, se não houver base; único com acesso à internet.
+# O contêiner roda o painel e, uma vez por dia (07:00), a atualização da base. A proteção HTTP (cabeçalhos de
+# segurança, limites por IP, senha opcional) está no próprio painel; não há proxy à parte.
 #
-# Todos: sistema de arquivos somente leitura, sem capabilities do Linux, sem escalonamento de privilégio,
-# limites de memória/CPU/processos, logs com rotação.
+# Endurecimento: sistema de arquivos somente leitura, usuário sem privilégios (UID 10001), sem capabilities do
+# Linux, sem escalonamento de privilégio, limites de memória/CPU/processos, logs com rotação, porta só local.
+#
+# Equivalente sem compose (uma linha), para quem preferir:
+#   docker run -d --name bi-evg --restart unless-stopped --read-only --tmpfs /tmp:size=1g --cap-drop ALL \
+#     --security-opt no-new-privileges:true --pids-limit 256 --memory 10g --cpus 4 \
+#     -p 127.0.0.1:8501:8501 -v "$PWD/data:/dados" -v "$PWD/config:/config" bi-evg:1.8.0
 
 name: bi-evg
 
-x-endurecido: &endurecido
-  image: bi-evg:1.7.0
-  read_only: true
-  cap_drop: [ALL]
-  security_opt: ["no-new-privileges:true"]
-  pids_limit: 256
-  restart: unless-stopped
-  logging:
-    driver: json-file
-    options: {max-size: "10m", max-file: "5"}
-
 services:
-  painel:
-    <<: *endurecido
+  bi-evg:
+    image: bi-evg:1.8.0
     build:
       context: .
-      args: {VERSAO: "1.7.0"}
-    tmpfs: ["/tmp:size=1g,mode=1777"]
-    volumes:
-      - ${BI_EVG_PASTA_DADOS:-./data}:/dados:ro          # base DuckDB e referências (só leitura)
-      - ${BI_EVG_PASTA_CONFIG:-./config}:/config          # campanhas.csv (o painel grava as campanhas aqui)
-    networks: [interna]
-    mem_limit: 6g
-    cpus: 2
-
-  atualizador:
-    <<: *endurecido
-    command: ["python", "bi/agendador.py"]
-    environment:
-      BI_EVG_HORA: "${BI_EVG_HORA:-07:00}"
-      BI_EVG_MEMORIA: "${BI_EVG_MEMORIA:-6GB}"           # memória do DuckDB na carga (abaixo do mem_limit)
-    tmpfs: ["/tmp:size=256m,mode=1777"]
-    volumes:
-      - ${BI_EVG_PASTA_DADOS:-./data}:/dados
-    networks: [saida]
-    mem_limit: 10g
-    cpus: 4
-    healthcheck: {disable: true}                         # não serve HTTP
-    pull_policy: never                                   # usa a imagem construída pelo serviço painel
-
-  proxy:
-    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+      args: {VERSAO: "1.8.0"}
     read_only: true
+    tmpfs: ["/tmp:size=1g,mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    pids_limit: 128
+    pids_limit: 256
+    mem_limit: 10g                                        # painel (~3 GB) + carga diária (BI_EVG_MEMORIA)
+    cpus: 4
     restart: unless-stopped
+    environment:
+      BI_EVG_HORA: "${BI_EVG_HORA:-07:00}"                # horário da carga diária
+      BI_EVG_MEMORIA: "${BI_EVG_MEMORIA:-5GB}"           # memória do DuckDB na carga
+      STREAMLIT_BROWSER_SERVER_ADDRESS: "${BI_EVG_NOME:-localhost}"   # nome pelo qual os usuários acessam
+    volumes:
+      - ${BI_EVG_PASTA_DADOS:-./data}:/dados              # base DuckDB e referências
+      - ${BI_EVG_PASTA_CONFIG:-./config}:/config          # campanhas.csv e usuarios.txt (senha opcional)
+    ports:
+      - "${BI_EVG_ENDERECO:-127.0.0.1}:${BI_EVG_PORTA:-8501}:8501"
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "5"}
-    tmpfs: ["/tmp:size=64m", "/var/cache/nginx:size=64m"]
-    volumes:
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ${BI_EVG_PASTA_CONFIG:-./config}/nginx-auth:/etc/nginx/auth:ro
-    ports:
-      - "${BI_EVG_ENDERECO:-127.0.0.1}:${BI_EVG_PORTA:-8080}:8080"
-    depends_on:
-      painel: {condition: service_healthy, restart: true}   # reinicia junto se o painel for recriado (IP novo)
-    networks: [interna, borda]
-    mem_limit: 256m
-    cpus: 1
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-networks:
-  interna:
-    internal: true        # painel <-> proxy, sem rota para a internet
-  saida: {}               # atualizador -> fontes .gov.br
-  borda: {}               # proxy -> porta publicada no host

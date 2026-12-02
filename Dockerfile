@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Imagem do BI EVG: painel (Streamlit) e atualização diária (mesma imagem, comandos diferentes no compose.yaml).
+# Imagem do BI EVG: UM contêiner, UM processo. O painel (Streamlit, bi/servidor.py) já traz a proteção HTTP
+# (cabeçalhos de segurança, limites por IP, senha opcional; bi/protecao_http.py) e o agendador da carga diária.
 #
 # Controles de segurança:
 #   - imagem-base oficial fixada por digest (atualize de propósito, não por acaso);
@@ -10,7 +11,7 @@
 #   - preparada para sistema de arquivos somente leitura (bytecode pré-compilado, HOME em /tmp);
 #   - verificação de saúde no endpoint do Streamlit.
 #
-# Build:  docker build -t bi-evg:1.7.0 .        (ou docker compose build)
+# Build:  docker build -t bi-evg:1.8.0 .        (ou docker compose build)
 
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
@@ -26,7 +27,7 @@ RUN python -m venv /opt/venv \
 # ----------------------------------------------------------------------------- imagem final
 FROM ${PYTHON_IMAGE}
 
-ARG VERSAO=1.7.0
+ARG VERSAO=1.8.0
 LABEL org.opencontainers.image.title="BI EVG" \
       org.opencontainers.image.description="Painel de matrículas da Escola Virtual.Gov (dados abertos)" \
       org.opencontainers.image.version="${VERSAO}" \
@@ -59,8 +60,13 @@ ENV PATH=/opt/venv/bin:$PATH \
     BI_EVG_DADOS=/dados \
     BI_EVG_CAMPANHAS=/config/campanhas.csv \
     BI_EVG_TEMP_DUCKDB=/tmp/duckdb \
+    BI_EVG_AGENDAR=1 \
+    BI_EVG_HORA=07:00 \
+    BI_EVG_MEMORIA=5GB \
+    BI_EVG_USUARIOS=/config/usuarios.txt \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_SERVER_ADDRESS=0.0.0.0 \
+    STREAMLIT_BROWSER_SERVER_ADDRESS=localhost \
     STREAMLIT_SERVER_PORT=8501 \
     STREAMLIT_SERVER_FILE_WATCHER_TYPE=none \
     STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none \
@@ -69,5 +75,5 @@ ENV PATH=/opt/venv/bin:$PATH \
 USER 10001:10001
 EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD ["python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4).status != 200)"]
-CMD ["streamlit", "run", "bi/app.py"]
+  CMD ["python", "bi/saude.py"]
+CMD ["streamlit", "run", "bi/servidor.py"]

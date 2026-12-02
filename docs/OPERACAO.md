@@ -64,6 +64,8 @@ catálogo de cursos é renovado (segundos).
 | `BI_EVG_MEMORIA` | Memória do DuckDB na carga (padrão `8GB`) |
 | `BI_EVG_TEMP_DUCKDB` | Pasta de transbordo das consultas do painel (usada no contêiner, onde a base é somente leitura) |
 | `BI_EVG_HORA` | Horário da carga diária do agendador do contêiner (`bi/agendador.py`; padrão `07:00`) |
+| `BI_EVG_AGENDAR=1` | Liga o agendador dentro do painel (`bi/servidor.py`; ligado na imagem do contêiner) |
+| `BI_EVG_USUARIOS` | Arquivo de usuários e senhas do painel no contêiner (opcional; [CONTAINER.md](CONTAINER.md)) |
 
 ## Solução de problemas
 

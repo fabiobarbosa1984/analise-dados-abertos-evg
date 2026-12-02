@@ -53,11 +53,11 @@ estão em **[docs/OPERACAO.md](docs/OPERACAO.md)**.
 
 ```bash
 cp campanhas.exemplo.csv config/campanhas.csv
-docker compose up -d --build                   # http://127.0.0.1:8080 (1ª carga automática, ~25 min)
+docker compose up -d --build                   # http://127.0.0.1:8501 (1ª carga automática, ~25 min)
 ```
 
-Três serviços endurecidos: proxy nginx (única porta, cabeçalhos de segurança, autenticação opcional), painel sem
-acesso à internet e com a base somente leitura, e atualizador diário. Roteiro completo, HTTPS e autenticação em
+Um contêiner só, endurecido (sem privilégios, somente leitura, sem *capabilities*): o painel já traz cabeçalhos de
+segurança, limites por IP e senha opcional, e faz a carga diária às 07:00. Roteiro completo, HTTPS e senha em
 **[docs/CONTAINER.md](docs/CONTAINER.md)**; controles e verificações em **[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
 
 ## Como funciona
@@ -124,10 +124,12 @@ bi/
   seguranca.py         conexões blindadas ao banco, SQL livre com limites, CSV e textos seguros
   rede.py              downloads só HTTPS/.gov.br, com tetos de tamanho e extração de ZIP protegida
   agendador.py         carga diária no contêiner (sem cron)
+  servidor.py          entrada do contêiner: painel + proteção HTTP + agendador, num processo
+  protecao_http.py     cabeçalhos de segurança, limites por IP e senha opcional (sem proxy à parte)
   assets/, static/     logotipos, ícone e fonte Georama servida localmente
 .streamlit/config.toml tema visual e opções de segurança do servidor
-Dockerfile, compose.yaml, docker/   imagem, serviços, proxy nginx e lock de dependências com hash
-config/                campanhas e autenticação do proxy no modo contêiner (não versionados)
+Dockerfile, compose.yaml, docker/   imagem, serviço único e lock de dependências com hash
+config/                campanhas e senhas no modo contêiner (não versionados)
 docs/                  documentação
 tests/                 testes automatizados e gerador de dados sintéticos
 scripts/               atalhos para Linux/macOS e verificar_paginas.py (páginas na base real + PNG dos gráficos)

@@ -3,6 +3,20 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.8.0 · Um contêiner só (02/12/2026)
+
+- **Simplicidade de implantação e operação**: uma imagem e um serviço são mais fáceis de implantar, monitorar e
+  atualizar que três. Painel, proteção HTTP e agendador ficam num processo (`bi/servidor.py`). Perde-se o
+  isolamento de rede do painel (antes ele não tinha internet); compensa-se no código: conexões ao banco sem acesso
+  externo, nenhuma requisição a terceiros (inclusive a do IP público do Streamlit, desligada) e só `bi/rede.py`
+  baixa arquivos, com lista de domínios. A TI pode restringir a saída do contêiner no firewall.
+- **Middleware em vez de nginx**: o `st.App` do Streamlit 1.67 aceita middleware ASGI; cabeçalhos, limites e senha
+  ficam em Python, testados. Única perda: o cabeçalho `server: uvicorn` (sem versão), que o Streamlit não deixa
+  remover.
+- **Senha básica com PBKDF2** em vez de `htpasswd` do nginx: o comando grava direto no arquivo (com o terminal do
+  Docker, redirecionar a saída misturaria o aviso "Senha:" no arquivo).
+- Para voltar a três contêineres, a versão 1.7.0 está no histórico do Git.
+
 ## v1.7.0 · Contêineres e endurecimento (02/12/2026)
 
 - **Painel completo, sem "modo público"**: a Consulta SQL e o cadastro de campanhas continuam disponíveis para

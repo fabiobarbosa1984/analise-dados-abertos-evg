@@ -5,7 +5,8 @@ Controles de segurança (docs/SEGURANCA.md). Cada teste guarda um controle: se a
 - banco: conexões do painel sem acesso a arquivos/rede/extensões; Consulta SQL só com leitura e com limites;
 - SQL do painel sempre parametrizado (valores do usuário nunca entram no texto);
 - CSV exportado sem injeção de fórmula; campanhas com texto limpo, gravação atômica e concorrente;
-- markdown escapado; agendador; configuração do Streamlit, do contêiner e do proxy.
+- markdown escapado; agendador; configuração do Streamlit e do contêiner;
+- proteção HTTP do painel (cabeçalhos, métodos, corpo, limites por IP, senha opcional).
 """
 from __future__ import annotations
 
@@ -280,10 +281,10 @@ def test_conteiner_endurecido():
     dockerfile = (RAIZ / "Dockerfile").read_text(encoding="utf-8")
     assert "USER 10001:10001" in dockerfile and "--require-hashes" in dockerfile and "HEALTHCHECK" in dockerfile
     assert "@sha256:" in dockerfile and "STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none" in dockerfile
+    assert 'CMD ["streamlit", "run", "bi/servidor.py"]' in dockerfile      # entrada com a proteção HTTP
     compose = (RAIZ / "compose.yaml").read_text(encoding="utf-8")
-    assert compose.count("read_only: true") >= 2 and compose.count("cap_drop: [ALL]") >= 2
-    assert "no-new-privileges:true" in compose and "internal: true" in compose
-    assert ":/dados:ro" in compose                                         # painel não grava na base
+    assert "read_only: true" in compose and "cap_drop: [ALL]" in compose and "no-new-privileges:true" in compose
+    assert "pids_limit" in compose and "mem_limit" in compose
     assert '"${BI_EVG_ENDERECO:-127.0.0.1}' in compose                     # porta só local por padrão
     lock = (RAIZ / "docker" / "requirements.lock").read_text(encoding="utf-8")
     pacotes = [lin for lin in lock.splitlines() if "==" in lin and not lin.startswith("#")]
@@ -292,13 +293,122 @@ def test_conteiner_endurecido():
     assert ignorar[ignorar.index("*")] == "*" and "!data/" not in ignorar
 
 
-def test_proxy_com_cabecalhos_de_seguranca():
-    conf = (RAIZ / "docker" / "nginx" / "default.conf").read_text(encoding="utf-8")
-    for cab in ("Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy",
-                "Permissions-Policy", "server_tokens off", "limit_req", "client_max_body_size 1m"):
-        assert cab in conf, cab
-    assert "frame-ancestors 'self'" in conf and "object-src 'none'" in conf
-    assert "connect-src 'self';" in conf                                    # WebSocket só para a própria origem
+# ----------------------------------------------------------------------------------------- proteção HTTP
+async def _app_ok(scope, receive, send):
+    """Aplicação de mentira atrás do middleware: responde 200 e, em WebSocket, aceita."""
+    if scope["type"] == "websocket":
+        await send({"type": "websocket.accept"})
+        return
+    await receive()
+    await send({"type": "http.response.start", "status": 200, "headers": [(b"server", b"x")]})
+    await send({"type": "http.response.body", "body": b"ok"})
+
+
+def _chamar(mw, metodo="GET", caminho="/", cabecalhos=None, ip="10.0.0.1", tipo="http", corpo=b""):
+    import asyncio
+    enviados = []
+    scope = {"type": tipo, "path": caminho, "client": (ip, 1234),
+             "headers": [(k.lower().encode(), v.encode()) for k, v in (cabecalhos or {}).items()]}
+    if tipo == "http":
+        scope["method"] = metodo
+
+    async def receive():
+        return {"type": "http.request", "body": corpo, "more_body": False}
+
+    async def send(msg):
+        enviados.append(msg)
+
+    asyncio.run(mw(scope, receive, send))
+    if tipo == "websocket":
+        return enviados[0]["type"], {}
+    inicio = enviados[0]
+    return inicio["status"], {k.decode(): v.decode() for k, v in inicio["headers"]}
+
+
+def _basic(usuario, senha):
+    import base64
+    return {"Authorization": "Basic " + base64.b64encode(f"{usuario}:{senha}".encode()).decode()}
+
+
+def test_protecao_http_cabecalhos_metodos_e_limites():
+    import protecao_http as ph
+    mw = ph.ProtecaoHTTP(_app_ok)
+    status, cab = _chamar(mw)
+    assert status == 200 and "server" not in cab
+    for nome in ("content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy",
+                 "permissions-policy", "cross-origin-opener-policy"):
+        assert nome in cab, nome
+    csp = cab["content-security-policy"]
+    assert "connect-src 'self';" in csp and "frame-ancestors 'self'" in csp and "object-src 'none'" in csp
+    assert "strict-transport-security" not in cab
+    assert "strict-transport-security" in _chamar(ph.ProtecaoHTTP(_app_ok, https=True))[1]
+    assert _chamar(mw, "DELETE")[0] == 405 and _chamar(mw, "PUT")[0] == 405
+    assert _chamar(mw, caminho="/_stcore/agent/x")[0] == 404
+    assert _chamar(mw, "POST", cabecalhos={"Content-Length": str(ph.CORPO_MAXIMO + 1)})[0] == 413
+    assert _chamar(mw, "POST", cabecalhos={"Content-Length": "abc"})[0] == 413
+    assert _chamar(mw, caminho="/_stcore/agent", tipo="websocket")[0] == "websocket.close"
+
+
+def test_protecao_http_limita_requisicoes_e_websockets_por_ip():
+    import protecao_http as ph
+    mw = ph.ProtecaoHTTP(_app_ok)
+    respostas = [_chamar(mw, ip="10.9.9.9")[0] for _ in range(ph.RAJADA + 60)]
+    assert 429 in respostas and respostas[0] == 200                       # (o balde reabastece durante o teste)
+    assert _chamar(mw, ip="10.9.9.8")[0] == 200                           # outro IP não é afetado
+    balde = ph.Balde(taxa=1, capacidade=2)
+    assert [balde.permitir("a", t) for t in (0, 0, 0, 1.0)] == [True, True, False, True]
+    mw.websockets["10.1.1.1"] = ph.WEBSOCKETS_POR_IP
+    assert _chamar(mw, ip="10.1.1.1", tipo="websocket")[0] == "websocket.close"
+    assert _chamar(mw, ip="10.1.1.2", tipo="websocket")[0] == "websocket.accept"
+    assert "10.1.1.2" not in mw.websockets                                 # contador volta ao fechar
+
+
+def test_protecao_http_senha_opcional(tmp_path):
+    import protecao_http as ph
+    h = ph.gerar_hash("uma senha bem comprida", iteracoes=1000)
+    assert ph.conferir_hash("uma senha bem comprida", h) and not ph.conferir_hash("outra", h)
+    assert not ph.conferir_hash("x", "lixo") and not ph.conferir_hash("x", "md5$1$a$b")
+    arq = tmp_path / "usuarios.txt"
+    arq.write_text(f"# comentário\ngestor:{h}\n", encoding="utf-8")
+    usuarios = ph.ler_usuarios(arq)
+    assert list(usuarios) == ["gestor"] and ph.ler_usuarios(tmp_path / "nao_existe.txt") == {}
+    mw = ph.ProtecaoHTTP(_app_ok, usuarios)
+    status, cab = _chamar(mw)
+    assert status == 401 and cab["www-authenticate"].startswith("Basic")
+    assert _chamar(mw, cabecalhos=_basic("gestor", "errada"))[0] == 401
+    assert _chamar(mw, cabecalhos=_basic("ninguem", "x"))[0] == 401
+    assert _chamar(mw, cabecalhos={"Authorization": "Basic %%%"})[0] == 401
+    assert _chamar(mw, cabecalhos=_basic("gestor", "uma senha bem comprida"))[0] == 200
+    assert _chamar(mw, caminho="/_stcore/health")[0] == 200                # verificação de saúde sem senha
+    assert _chamar(mw, tipo="websocket", caminho="/_stcore/stream")[0] == "websocket.close"
+    assert _chamar(mw, tipo="websocket", caminho="/_stcore/stream",
+                   cabecalhos=_basic("gestor", "uma senha bem comprida"))[0] == "websocket.accept"
+    # força bruta: depois de N senhas erradas no minuto, o IP espera (nem a senha certa passa)
+    for _ in range(ph.SENHAS_ERRADAS_POR_MINUTO):
+        _chamar(mw, ip="10.7.7.7", cabecalhos=_basic("gestor", "chute"))
+    assert _chamar(mw, ip="10.7.7.7", cabecalhos=_basic("gestor", "uma senha bem comprida"))[0] == 429
+
+
+def test_gravar_usuario_inclui_troca_e_valida(tmp_path):
+    import protecao_http as ph
+    arq = tmp_path / "usuarios.txt"
+    ph.gravar_usuario(arq, "gestor", "primeira senha longa")
+    ph.gravar_usuario(arq, "analista", "outra senha bem longa")
+    ph.gravar_usuario(arq, "gestor", "segunda senha longa!")           # troca, não duplica
+    usuarios = ph.ler_usuarios(arq)
+    assert sorted(usuarios) == ["analista", "gestor"]
+    assert ph.conferir_hash("segunda senha longa!", usuarios["gestor"])
+    assert not ph.conferir_hash("primeira senha longa", usuarios["gestor"])
+    for usuario, senha in (("gestor", "curta"), ("ge:stor", "senha suficientemente longa"),
+                           ("", "senha suficientemente longa")):
+        with pytest.raises(ValueError):
+            ph.gravar_usuario(arq, usuario, senha)
+
+
+def test_servidor_usa_protecao_e_agendador():
+    texto = (RAIZ / "bi" / "servidor.py").read_text(encoding="utf-8")
+    assert "Middleware(protecao_http.configurada)" in texto and "agendador.iniciar_em_segundo_plano" in texto
+    assert "net_util.get_external_ip = lambda: None" in texto           # sem consulta ao IP público (AWS)
 
 
 def test_integracao_continua_com_acoes_fixadas():

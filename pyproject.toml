@@ -1,6 +1,6 @@
 [project]
 name = "bi-evg"
-version = "1.7.0"
+version = "1.8.0"
 description = "BI local dos dados abertos de matrículas da Escola Virtual.Gov, cruzados com o IBGE e o catálogo oficial de cursos."
 readme = "README.md"
 license = { file = "LICENSE" }

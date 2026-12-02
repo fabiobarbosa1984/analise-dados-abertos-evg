@@ -3,6 +3,27 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.8.0] - 2026-12-02
+
+### Alterado
+- **Um contêiner só** (antes eram três: proxy, painel e atualizador). O novo `bi/servidor.py` serve o painel como
+  aplicação ASGI (`st.App`) e reúne no mesmo processo a proteção HTTP e o agendador da carga diária (a carga roda
+  em processo filho). Porta 8501. `compose.yaml` com um serviço e, no topo, o `docker run` equivalente.
+- A proteção que o nginx fazia passou para `bi/protecao_http.py` (middleware): CSP e cabeçalhos de segurança,
+  HSTS com HTTPS, métodos limitados, corpo de até 1 MB, 30 requisições/s e 40 WebSockets por IP, API de agentes
+  bloqueada e registro das recusas no log.
+- Senha opcional agora no próprio painel: `config/usuarios.txt` com *hash* PBKDF2-SHA256 (600 mil iterações),
+  usuários incluídos por `python bi/protecao_http.py <usuário>`, limite de 10 senhas erradas por minuto por IP.
+- HTTPS direto no contêiner (certificado montado; opções `server.sslCertFile`/`sslKeyFile` do Streamlit) ou na
+  borda. Verificação de saúde em `bi/saude.py` (funciona com HTTP e HTTPS).
+
+### Segurança
+- Desligada a consulta que o Streamlit faz ao `checkip.amazonaws.com` para descobrir o IP público do servidor;
+  `browser.serverAddress` definido (`BI_EVG_NOME`).
+
+### Removido
+- Serviço `proxy` (nginx), `docker/nginx/` e `config/nginx-auth/`; serviço `atualizador`.
+
 ## [1.7.0] - 2026-12-02
 
 ### Adicionado

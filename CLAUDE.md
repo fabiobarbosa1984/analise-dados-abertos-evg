@@ -32,7 +32,7 @@ Windows. Este arquivo é a orientação para sessões do Claude; o porquê das e
 | Páginas na base **real** (erros, tempo, PNG dos gráficos) | `.venv/Scripts/python.exe scripts/verificar_paginas.py [pagina ...] [--graficos]` |
 | Segurança (análise estática; 106 B608 de confiança baixa já triados) | `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` |
 | Vulnerabilidades nas dependências da imagem | `.venv/Scripts/python.exe -m pip_audit --strict --require-hashes -r docker/requirements.lock` |
-| Contêineres (proxy em http://127.0.0.1:8080) | `docker compose up -d --build` / `docker compose down` |
+| Contêiner único (http://127.0.0.1:8501; a implantação é **um** contêiner só, por simplicidade) | `docker compose up -d --build` / `docker compose down` |
 
 O PNG dos gráficos sai em `data/tmp/graficos/`: **abra e olhe** os gráficos novos (rótulos sobrepostos, nomes
 truncados iguais, escalas) antes de dar por pronto.
@@ -53,9 +53,11 @@ truncados iguais, escalas) antes de dar por pronto.
   `montar_orgaos`, troca atômica da base). `bi/ibge.py`, `bi/catalogo.py`, `bi/inep.py`, `bi/siape.py`: referências.
 - `bi/seguranca.py` (conexão blindada `conectar_leitura`, SQL livre com limites, `csv_seguro`, `texto_limpo`,
   `escapar_markdown`), `bi/rede.py` (downloads só HTTPS/`.gov.br`, tetos, ZIP seguro), `bi/agendador.py` (carga
-  diária no contêiner). Contêiner: `Dockerfile`, `compose.yaml`, `docker/nginx/default.conf`,
-  `docker/requirements.lock` (com hash; regerar ao mudar dependência, comando em `docs/CONTAINER.md`), `config/`
-  (campanhas e senha do proxy, não versionados). Segurança documentada em `docs/SEGURANCA.md`.
+  diária no contêiner), `bi/servidor.py` (entrada do contêiner: `st.App` com o middleware de
+  `bi/protecao_http.py`, que faz o papel de proxy, e o agendador), `bi/saude.py` (healthcheck). Contêiner:
+  `Dockerfile`, `compose.yaml` (um serviço), `docker/requirements.lock` (com hash; regerar ao mudar dependência,
+  comando em `docs/CONTAINER.md`), `config/` (campanhas e `usuarios.txt`, não versionados). Segurança documentada
+  em `docs/SEGURANCA.md`. Uso local continua em `bi/app.py`.
 - `bi/atencao.py` (verificações da página Pontos de atenção), `bi/analise_curso.py` (cálculos puros da análise de
   curso), `bi/campanha.py` (efeito de campanhas): funções puras, testadas.
 - Arquivos versionados editáveis pelo usuário: `conteudistas_padronizacao.csv` (grafias de conteudista),
@@ -79,7 +81,7 @@ truncados iguais, escalas) antes de dar por pronto.
   Barras com poucas categorias levam o **valor escrito** (o usuário lê os números no recorte); para caber, use
   `scale=alt.Scale(domain=[0, max * 1.15])`, nunca `padding` (cria eixo negativo sem sentido).
 - Números sempre com `nc.n` / `nc.pct` / `nc.pp` / `nc.compacto`; taxas variam em p.p.; base zero → vazio.
-- **Segurança** (o código passa por revisão da TI; `tests/test_seguranca.py` cobra): conexão ao banco no painel só
+- **Segurança** (controles documentados em `docs/SEGURANCA.md`; `tests/test_seguranca.py` cobra): conexão ao banco no painel só
   por `nc.q`/`nc.q1`/`seg.conectar_leitura`; CSV só por `nc.csv_download`; texto de dados/usuário em markdown por
   `nc.md`; `text_input`/`text_area` com `max_chars`; download só por `bi/rede.py`; nada carregado de domínio de
   terceiros no navegador (a CSP do proxy bloqueia: ícones `:material/...:` no `page_icon` buscam o Google). Nome de
@@ -109,8 +111,9 @@ truncados iguais, escalas) antes de dar por pronto.
   no fim (espera até 5 min se o painel estiver aberto). Rode-o em segundo plano.
 - O Write/Edit pode transformar escapes `\uXXXX` em caracteres invisíveis (bidi) e o bandit acusa B613: para
   esses escapes, gere o arquivo por script.
-- O painel pode estar rodando em contêiner (`docker compose ps`); ele lê a mesma `data/`, só leitura. Não rode o
-  atualizador do contêiner e o `atualizar.bat` ao mesmo tempo.
+- O painel pode estar rodando em contêiner (`docker compose ps`); ele usa a mesma `data/` e faz a carga às 07:00.
+  Não deixe o contêiner ligado junto com a tarefa agendada do Windows (`atualizar.bat`): as cargas disputariam a
+  base.
 - Gráficos com `facet` não aceitam `altura` em `nc.grafico` (defina `width`/`height` no gráfico interno).
 - DuckDB: `count(DISTINCT x)` sobre 24 milhões é caro; agrupar por `hash()` é ~10× mais rápido que por VARCHAR.
 - Dados baixados são não confiáveis: pasta própria em `data/`, lidos só pelo DuckDB. **Dados pessoais** (ex.: nomes
