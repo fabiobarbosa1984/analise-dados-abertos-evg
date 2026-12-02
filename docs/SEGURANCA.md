@@ -1,7 +1,7 @@
 # Segurança
 
 Documento para a revisão de segurança (equipe de TI). Descreve o que o sistema protege, contra o quê, como, o que
-foi verificado e o que fica como risco residual. Versão **1.8.0**, varreduras de **02/12/2026**.
+foi verificado e o que fica como risco residual. Versão **1.8.1**, varreduras de **02/12/2026**.
 
 - [1. Resumo](#1-resumo)
 - [2. O sistema e seus fluxos](#2-o-sistema-e-seus-fluxos)
@@ -227,7 +227,7 @@ Os erros 404 vistos no console do navegador em `/<página>/_stcore/health` e `/_
 próprio Streamlit em caminhos relativos à página; ele repete na raiz em seguida. Não indicam falha.
 
 **Não executado aqui:** varredura da imagem do sistema operacional (pacotes Debian). Recomenda-se rodar no
-ambiente da TI: `trivy image bi-evg:1.8.0` ou `docker scout cves bi-evg:1.8.0` ([§12](#12-como-repetir-as-verificações)).
+ambiente da TI: `trivy image bi-evg:1.8.1` ou `docker scout cves bi-evg:1.8.1` ([§12](#12-como-repetir-as-verificações)).
 
 ## 7. Triagem da análise estática
 
@@ -330,7 +330,7 @@ python -m bandit -c pyproject.toml -r bi scripts          # triagem em §7
 python -m pip_audit --strict --require-hashes -r docker/requirements.lock
 
 docker compose build
-trivy image --severity HIGH,CRITICAL bi-evg:1.8.0         # ou: docker scout cves bi-evg:1.8.0
+trivy image --severity HIGH,CRITICAL bi-evg:1.8.1         # ou: docker scout cves bi-evg:1.8.1
 docker compose up -d
 curl -sI http://127.0.0.1:8501/ | grep -iE "content-security|x-frame|nosniff|referrer"
 curl -s -o /dev/null -w "%{http_code}\n" -X DELETE http://127.0.0.1:8501/    # 405

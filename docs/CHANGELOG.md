@@ -3,6 +3,25 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.8.1] - 2026-12-02
+
+### Alterado
+- **Raiz do projeto reorganizada** (só `README.md`, `LICENSE`, `pyproject.toml`, `requirements*.txt`,
+  `compose.yaml` e pastas; `tests/test_estrutura.py` cobra):
+  - tabelas editáveis em `tabelas/` (`conteudistas_padronizacao.csv`, `orgaos_correspondencia.csv`,
+    `campanhas.exemplo.csv`);
+  - campanhas cadastradas em `config/campanhas.csv` também fora do contêiner (antes, `campanhas.csv` na raiz);
+  - atalhos em `scripts/windows/` (`abrir_painel.bat`, antes `abrir_dashboard.bat`; `atualizar.bat`) e
+    `scripts/linux/`;
+  - `Dockerfile` e `.dockerignore` em `docker/` (`docker/Dockerfile.dockerignore`);
+  - `CHANGELOG.md` em `docs/`; `CONTRIBUTING.md` e `SECURITY.md` em `.github/`; `CLAUDE.md` em `.claude/`.
+- Mensagens do painel e documentação passam a indicar os comandos do contêiner
+  (`docker compose exec bi-evg python bi/atualizar.py ...`).
+
+### Removido
+- **Agendamento no Windows** (`agendar_atualizacao.ps1` e a tarefa "BI EVG - Atualizar base"): a carga diária
+  é feita pelo contêiner.
+
 ## [1.8.0] - 2026-12-02
 
 ### Alterado
@@ -16,17 +35,6 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   usuários incluídos por `python bi/protecao_http.py <usuário>`, limite de 10 senhas erradas por minuto por IP.
 - HTTPS direto no contêiner (certificado montado; opções `server.sslCertFile`/`sslKeyFile` do Streamlit) ou na
   borda. Verificação de saúde em `bi/saude.py` (funciona com HTTP e HTTPS).
-- **Raiz do projeto reorganizada** (só `README.md`, `LICENSE`, `pyproject.toml`, `requirements*.txt`,
-  `compose.yaml` e pastas; `tests/test_estrutura.py` cobra):
-  - tabelas editáveis em `tabelas/` (`conteudistas_padronizacao.csv`, `orgaos_correspondencia.csv`,
-    `campanhas.exemplo.csv`);
-  - campanhas cadastradas em `config/campanhas.csv` também fora do contêiner (antes, `campanhas.csv` na raiz);
-  - atalhos em `scripts/windows/` (`abrir_painel.bat`, antes `abrir_dashboard.bat`; `atualizar.bat`) e
-    `scripts/linux/`;
-  - `Dockerfile` e `.dockerignore` em `docker/` (`docker/Dockerfile.dockerignore`);
-  - `CHANGELOG.md` em `docs/`; `CONTRIBUTING.md` e `SECURITY.md` em `.github/`; `CLAUDE.md` em `.claude/`.
-- Mensagens do painel e documentação passam a indicar os comandos do contêiner
-  (`docker compose exec bi-evg python bi/atualizar.py ...`).
 
 ### Segurança
 - Desligada a consulta que o Streamlit faz ao `checkip.amazonaws.com` para descobrir o IP público do servidor;
@@ -34,8 +42,6 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ### Removido
 - Serviço `proxy` (nginx), `docker/nginx/` e `config/nginx-auth/`; serviço `atualizador`.
-- **Agendamento no Windows** (`agendar_atualizacao.ps1` e a tarefa "BI EVG - Atualizar base"): a carga diária
-  é feita pelo contêiner.
 
 ## [1.7.0] - 2026-12-02
 

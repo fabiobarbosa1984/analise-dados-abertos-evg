@@ -3,6 +3,16 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.8.1 · Raiz reorganizada e carga só no contêiner (02/12/2026)
+
+- **Carga diária só no contêiner**: a tarefa agendada do Windows foi removida para não haver duas cargas sobre a
+  mesma base. Fora do contêiner, a carga é manual (`scripts/windows/atualizar.bat`). Para voltar a agendar no
+  Windows, o `agendar_atualizacao.ps1` está no histórico do Git (versão 1.7.0).
+- **Raiz enxuta**: na raiz ficam só os arquivos que as ferramentas exigem ali (`README.md`, `LICENSE`,
+  `pyproject.toml`, `requirements*.txt`, `compose.yaml`); o resto vai para pastas por assunto (`tabelas/`,
+  `config/`, `docker/`, `scripts/`, `docs/`, `.github/`, `.claude/`). `tests/test_estrutura.py` cobra a regra e
+  confere que caminhos no Dockerfile, atalhos e links da documentação existem.
+
 ## v1.8.0 · Um contêiner só (02/12/2026)
 
 - **Simplicidade de implantação e operação**: uma imagem e um serviço são mais fáceis de implantar, monitorar e
@@ -16,13 +26,6 @@ sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores fica
 - **Senha básica com PBKDF2** em vez de `htpasswd` do nginx: o comando grava direto no arquivo (com o terminal do
   Docker, redirecionar a saída misturaria o aviso "Senha:" no arquivo).
 - Para voltar a três contêineres, a versão 1.7.0 está no histórico do Git.
-- **Carga diária só no contêiner**: a tarefa agendada do Windows foi removida para não haver duas cargas sobre a
-  mesma base. Fora do contêiner, a carga é manual (`scripts/windows/atualizar.bat`). Para voltar a agendar no
-  Windows, o `agendar_atualizacao.ps1` está no histórico do Git (versão 1.7.0).
-- **Raiz enxuta**: na raiz ficam só os arquivos que as ferramentas exigem ali (`README.md`, `LICENSE`,
-  `pyproject.toml`, `requirements*.txt`, `compose.yaml`); o resto vai para pastas por assunto (`tabelas/`,
-  `config/`, `docker/`, `scripts/`, `docs/`, `.github/`, `.claude/`). `tests/test_estrutura.py` cobra a regra e
-  confere que caminhos no Dockerfile, atalhos e links da documentação existem.
 
 ## v1.7.0 · Contêineres e endurecimento (02/12/2026)
 
