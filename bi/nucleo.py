@@ -921,26 +921,33 @@ def colunas(df: pd.DataFrame, cat: str, val: str, titulo_val: str = "", cor: str
 
 
 def barras_comparadas(d: pd.DataFrame, titulo: str, key: str, ordem: list | None = None, rotulo: str = "Este curso",
-                      rotulo_n: str = "Matrículas", rotulo_ref: str = "Plataforma") -> None:
+                      rotulo_n: str = "Matrículas", rotulo_ref: str = "Plataforma", valores: bool = False,
+                      max_label: int = 150) -> None:
     """
     Distribuição de um grupo comparada a uma referência: barras = grupo (``pct_c``), traço = referência (``pct_p``),
-    por categoria (``cat``); ``n_c`` vai para o tooltip. Usada na Análise de curso e na Esplanada.
+    por categoria (``cat``); ``n_c`` vai para o tooltip. ``valores=True`` escreve o valor do grupo ao lado da
+    barra (depois do traço, se ele for mais longe). Usada na Análise de curso, na Esplanada e em Conteudistas.
     """
     d = d.assign(c_txt=d.pct_c.map(pct), p_txt=d.pct_p.map(pct), dif_txt=(d.pct_c - d.pct_p).map(pp),
-                 n_txt=d.n_c.map(n))
+                 n_txt=d.n_c.map(n), x_txt=d[["pct_c", "pct_p"]].max(axis=1))
     ordem = ordem or d.sort_values("pct_c", ascending=False).cat.tolist()
-    y = alt.Y("cat:N", sort=ordem, title=None, axis=alt.Axis(labelLimit=150, grid=False))
+    y = alt.Y("cat:N", sort=ordem, title=None, axis=alt.Axis(labelLimit=max_label, grid=False))
     cores = alt.Scale(domain=[rotulo, rotulo_ref], range=[TEAL, "#1F2937"])
     tip = [alt.Tooltip("cat:N", title=titulo), alt.Tooltip("c_txt:N", title=rotulo),
            alt.Tooltip("p_txt:N", title=rotulo_ref), alt.Tooltip("dif_txt:N", title="Diferença"),
            alt.Tooltip("n_txt:N", title=rotulo_n)]
+    escala = alt.Scale(domain=[0, float(d.x_txt.max()) * 1.15]) if valores and len(d) else alt.Undefined
     barras = alt.Chart(d).transform_calculate(serie=f"'{rotulo}'").mark_bar(
         cornerRadiusEnd=4, height={"band": 0.7}).encode(
-        y=y, x=alt.X("pct_c:Q", title="% das matrículas", axis=alt.Axis(format=".0%")),
+        y=y, x=alt.X("pct_c:Q", title="% das matrículas", axis=alt.Axis(format=".0%"), scale=escala),
         color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
     traco = alt.Chart(d).transform_calculate(serie=f"'{rotulo_ref}'").mark_tick(thickness=2.5, size=18).encode(
         y=y, x="pct_p:Q", color=alt.Color("serie:N", scale=cores, title=None), tooltip=tip)
-    grafico(barras + traco, f"{titulo}: {rotulo.lower()} comparado à {rotulo_ref.lower()}",
+    camadas = barras + traco
+    if valores:
+        camadas += alt.Chart(d).mark_text(align="left", dx=6, fontSize=11, color="#1F2937").encode(
+            y=y, x="x_txt:Q", text="c_txt:N", tooltip=tip)
+    grafico(camadas, f"{titulo}: {rotulo.lower()} comparado à {rotulo_ref.lower()}",
             altura=max(110, 30 * len(d) + 30), key=key)
 
 

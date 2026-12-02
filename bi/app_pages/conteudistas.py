@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import conteudista as cnt
 import nucleo as nc
 import relatorio_conteudista as rel
 from config import CONTEUDISTA_ENAP
@@ -328,7 +329,26 @@ c_sel, c_pdf = st.columns([4, 1], vertical_alignment="bottom")
 sel = c_sel.selectbox("Conteudista", rk.conteudista.tolist(), key="ct_sel",
                       format_func=lambda c: f"{c} ({nc.compacto(rk.set_index('conteudista').mat[c])} matrículas)")
 r = rk.set_index("conteudista").loc[sel]
-with st.grid(5, gap="small"):
+
+# cursos do conteudista (período atual e anterior), com os dados do catálogo (eixos e avaliação)
+cat_info = nc.cursos(nc.versao_db())
+com_catalogo = "eixos_lista" in cat_info.columns
+wc, pc = f.where(periodo=(ant_ini, f.fim), extra=f"{CHAVE} = ?")
+cc = nc.q(f"""SELECT cod_curso, arg_max(nome_curso, dt_matricula) AS curso,
+                     count(*) FILTER (WHERE dia_matricula >= ?) AS mat,
+                     count(*) FILTER (WHERE dia_matricula < ?) AS mat_ant,
+                     avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA} AND dia_matricula >= ?) AS tx_conc
+              FROM matriculas {wc} GROUP BY 1""", [f.inicio] * 3 + pc + [sel])
+cc = cc[cc.mat > 0].sort_values("mat", ascending=False)
+if com_catalogo:
+    cc = cc.merge(cat_info[["cod_curso", "id_catalogo", "avaliacao_media", "avaliacoes"]], on="cod_curso", how="left")
+    nota = cnt.avaliacao_media(cc)
+    nota_plat = cnt.avaliacao_media(cat_info)
+else:
+    cc["avaliacao_media"] = np.nan
+    nota = nota_plat = {"media": np.nan, "avaliacoes": 0, "cursos": 0}
+
+with st.grid(6, gap="small"):
     st.metric("Matrículas no período", nc.compacto(r.mat), None if pd.isna(r["var"]) else nc.pct(r["var"], sinal=True),
               delta_description="vs período anterior", border=True, height="stretch")
     st.metric("YoY do período", nc.pct(r.yoy, sinal=True) if pd.notna(r.yoy) else "—", border=True, height="stretch",
@@ -341,8 +361,66 @@ with st.grid(5, gap="small"):
               delta_description="vs plataforma", border=True, height="stretch")
     st.metric("Alunos por 100 mil hab.", nc.n(r.alcance, 1), border=True, height="stretch",
               help="Pessoas distintas com UF informada ÷ população do recorte (IBGE) × 100 mil.")
+    dif_nota = nota["media"] - nota_plat["media"]
+    st.metric("Avaliação dos cursos", "—" if pd.isna(nota["media"]) else f"{nc.n(nota['media'], 2)} / 5",
+              None if pd.isna(dif_nota) else ("+" if dif_nota >= 0 else "") + nc.n(dif_nota, 2),
+              delta_description=f"vs plataforma ({nc.n(nota_plat['media'], 2)})", border=True, height="stretch",
+              help=f"Média de todas as notas (1 a 5) dadas pelos alunos aos cursos do conteudista com matrícula no "
+                   f"período: {nc.n(nota['avaliacoes'])} avaliações em {nc.n(nota['cursos'])} cursos do catálogo. "
+                   f"A plataforma é a média de todas as avaliações do catálogo ({nc.n(nota_plat['avaliacoes'])}). "
+                   "As notas são acumuladas desde o lançamento de cada curso (não dependem do período).")
 
 nc.bloco_comparacoes(f, "ct", extra=f"{CHAVE} = ?", extra_params=[sel], titulo=f"YoY e MoM · {sel}")
+
+# perfil dos alunos (o mesmo do PDF) e eixos temáticos dos cursos
+PERFIL = [("Mulheres", "pct_fem"), ("Pretos e pardos", "pct_negros"), ("Moram no interior", "pct_interior"),
+          ("Norte e Nordeste", "pct_nne"), ("Menor PIB per capita", "pct_q12")]
+perfil = [(rotulo, r[c], plat[c]) for rotulo, c in PERFIL]
+a, b = st.columns([1, 1])
+with a, st.container(border=True, height="stretch"):
+    st.markdown("**Quem são os alunos** · % das matrículas")
+    pf = pd.DataFrame(perfil, columns=["ind", "valor", "media"])
+    pf["serie_c"], pf["serie_p"] = "Este conteudista", "Média da Escola"
+    pf["txt"] = [f"{nc.pct(v, 0)}  ({nc.pp(v - m, 0)})" if pd.notna(v) and pd.notna(m) else nc.pct(v, 0)
+                 for v, m in zip(pf.valor, pf.media, strict=True)]
+    pf["v_txt"], pf["m_txt"] = pf.valor.map(nc.pct), pf.media.map(nc.pct)
+    pf["dif_txt"] = (pf.valor - pf.media).map(nc.pp)
+    pf["x0"], pf["x1"], pf["xt"] = 0.0, 1.0, 1.0
+    cores = alt.Scale(domain=["Este conteudista", "Média da Escola"], range=[nc.TEAL, "#1F2937"])
+    y = alt.Y("ind:N", sort=[t for t, _ in PERFIL], title=None, axis=alt.Axis(labelLimit=160, grid=False))
+    escala = alt.Scale(domain=[0, 1.32], nice=False)
+    x = alt.X("valor:Q", title=None, scale=escala,
+              axis=alt.Axis(format=".0%", values=[0, 0.25, 0.5, 0.75, 1], grid=False))
+    tip = [alt.Tooltip("ind:N", title="Indicador"), alt.Tooltip("v_txt:N", title="Este conteudista"),
+           alt.Tooltip("m_txt:N", title="Média da Escola"), alt.Tooltip("dif_txt:N", title="Diferença")]
+    base = alt.Chart(pf).encode(y=y)
+    trilho = base.mark_rule(color="#E5E7EB", strokeWidth=3).encode(x=alt.X("x0:Q", scale=escala), x2="x1:Q")
+    media = base.mark_tick(thickness=2.5, size=20).encode(
+        x=alt.X("media:Q", scale=escala), color=alt.Color("serie_p:N", scale=cores, title=None,
+                                                         legend=alt.Legend(orient="bottom")), tooltip=tip)
+    ponto = base.mark_circle(size=150, opacity=1, stroke="white", strokeWidth=1.5).encode(
+        x=x, color=alt.Color("serie_c:N", scale=cores, title=None), tooltip=tip)
+    rotulos = base.mark_text(align="left", dx=10, fontSize=11, color="#1F2937").encode(
+        x=alt.X("xt:Q", scale=escala), text="txt:N")
+    nc.grafico(trilho + media + ponto + rotulos,
+               f"Perfil dos alunos de {sel} comparado à média da Escola", altura=260, key="ct_quem")
+with b, st.container(border=True, height="stretch"):
+    st.markdown("**Principais eixos temáticos** · % das matrículas em cursos do catálogo")
+    if not com_catalogo:
+        st.caption("Catálogo de cursos indisponível nesta base.")
+    else:
+        wp, pp_ = f.where()
+        mat_plat = nc.q(f"SELECT cod_curso, count(*) AS mat FROM matriculas {wp} GROUP BY 1", pp_)
+        ex_c, no_cat, tot = cnt.fatias_por_eixo(cc[["cod_curso", "mat"]], cat_info)
+        ex_p, _, _ = cnt.fatias_por_eixo(mat_plat, cat_info)
+        if ex_c.empty:
+            st.caption("Nenhum curso do conteudista no período está no catálogo público, que é a fonte dos eixos.")
+        else:
+            nc.barras_comparadas(cnt.comparar_eixos(ex_c, ex_p, top=8), "Eixo temático", "ct_eixos",
+                                 rotulo="Este conteudista", rotulo_n="Matrículas do conteudista",
+                                 rotulo_ref="Escola", valores=True, max_label=230)
+            st.caption(f"{nc.pct(no_cat / tot)} das matrículas do conteudista no período são de cursos do catálogo; "
+                       "um curso pode ter mais de um eixo, por isso as fatias somam mais de 100%.")
 
 a, b = st.columns([1, 1])
 with a, st.container(border=True, height="stretch"):
@@ -363,23 +441,18 @@ with a, st.container(border=True, height="stretch"):
                    f"Mapa de penetração por UF dos cursos de {sel}", altura=400, key="ct_mapa")
 with b, st.container(border=True, height="stretch"):
     st.markdown("**Cursos do conteudista no período**")
-    wc, pc = f.where(periodo=(ant_ini, f.fim), extra=f"{CHAVE} = ?")
-    cc = nc.q(f"""SELECT cod_curso, arg_max(nome_curso, dt_matricula) AS curso,
-                         count(*) FILTER (WHERE dia_matricula >= ?) AS mat,
-                         count(*) FILTER (WHERE dia_matricula < ?) AS mat_ant,
-                         avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA} AND dia_matricula >= ?) AS tx_conc
-                  FROM matriculas {wc} GROUP BY 1""", [f.inicio] * 3 + pc + [sel])
-    cc = cc[cc.mat > 0].sort_values("mat", ascending=False)
     cc["var"] = cc.mat / cc.mat_ant.where(cc.mat_ant > 0) - 1
     cc["share"] = cc.mat / cc.mat.sum()
     st.dataframe(cc, hide_index=True, height=400, key="ct_cursos_tab", alt=f"Cursos de {sel} no período",
-                 column_order=["curso", "mat", "share", "var", "tx_conc"],
+                 column_order=["curso", "mat", "share", "var", "tx_conc", "avaliacao_media"],
                  column_config={"curso": st.column_config.TextColumn("Curso", width="large"),
                                 "mat": st.column_config.NumberColumn("Matrículas", format="localized"),
                                 "share": st.column_config.ProgressColumn("Fatia", format="percent", min_value=0,
                                                                          max_value=float(cc.share.max()) if len(cc) else 1.0),
                                 "var": st.column_config.NumberColumn("vs anterior", format="percent"),
-                                "tx_conc": st.column_config.NumberColumn("Conclusão", format="percent")})
+                                "tx_conc": st.column_config.NumberColumn("Conclusão", format="percent"),
+                                "avaliacao_media": st.column_config.NumberColumn(
+                                    "Avaliação", format="%.2f", help="Nota média dos alunos (1 a 5), do catálogo.")})
     nc.explicar("ct_cursos")
 
 # ----------------------------------------------------------------------------- PDF para o conteudista
@@ -402,10 +475,7 @@ dados_pdf = {
     "pessoas": r.pessoas, "pct_novos": r.pct_novos, "conclusoes": conclusoes, "tx_conc": r.tx_conc,
     "tx_conc_plat": plat.tx_conc, "municipios": r.municipios, "cursos": r.cursos, "yoy": r.yoy,
     "mensal": m24, "cursos_tab": cc[["curso", "mat"]], "uf": uf[["cod_uf", "uf", "alcance"]], "malha": nc._malha("uf"),
-    "perfil": [("Mulheres", r.pct_fem, plat.pct_fem), ("Pretos e pardos", r.pct_negros, plat.pct_negros),
-               ("Moram no interior", r.pct_interior, plat.pct_interior),
-               ("Norte e Nordeste", r.pct_nne, plat.pct_nne),
-               ("Menor PIB per capita", r.pct_q12, plat.pct_q12)],
+    "perfil": perfil,
     "historico": {"estreia": hist.estreia, "mat": hist.mat, "pessoas": hist.pessoas, "conclusoes": hist.conclusoes},
 }
 

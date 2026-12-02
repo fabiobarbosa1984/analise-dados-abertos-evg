@@ -30,7 +30,7 @@ contêiner Docker (que faz a carga diária); o desenvolvimento é local, em Wind
 | Lint | `.venv/Scripts/python.exe -m ruff check bi tests scripts` |
 | Testes (base sintética, ~3,5 min, ~300 testes) | `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` |
 | Páginas na base **real** (erros, tempo, PNG dos gráficos) | `.venv/Scripts/python.exe scripts/verificar_paginas.py [pagina ...] [--graficos]` |
-| Segurança (análise estática; 106 B608 de confiança baixa já triados) | `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` |
+| Segurança (análise estática; 107 B608 de confiança baixa já triados) | `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` |
 | Vulnerabilidades nas dependências da imagem | `.venv/Scripts/python.exe -m pip_audit --strict --require-hashes -r docker/requirements.lock` |
 | Contêiner único (http://127.0.0.1:8501; a implantação é **um** contêiner só, por simplicidade) | `docker compose up -d --build` / `docker compose down` |
 
@@ -59,7 +59,8 @@ truncados iguais, escalas) antes de dar por pronto.
   comando em `docs/CONTAINER.md`), `config/` (campanhas e `usuarios.txt`, não versionados). Segurança documentada
   em `docs/SEGURANCA.md`. Uso local continua em `bi/app.py`.
 - `bi/atencao.py` (verificações da página Pontos de atenção), `bi/analise_curso.py` (cálculos puros da análise de
-  curso), `bi/campanha.py` (efeito de campanhas): funções puras, testadas.
+  curso), `bi/campanha.py` (efeito de campanhas), `bi/conteudista.py` (eixos e avaliação do conteudista): funções
+  puras, testadas.
 - Arquivos versionados editáveis pelo usuário, em `tabelas/`: `conteudistas_padronizacao.csv` (grafias de
   conteudista), `orgaos_correspondencia.csv` (instituição EVG → órgão SIAPE), `campanhas.exemplo.csv`. As campanhas
   cadastradas ficam em `config/campanhas.csv` (local, não versionado, o mesmo arquivo no contêiner).

@@ -3,6 +3,20 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.9.0] - 2026-12-02
+
+### Adicionado
+- **Detalhe do conteudista** (página Conteudistas):
+  - gráfico **Quem são os alunos**, o mesmo do PDF: mulheres, pretos e pardos, interior, Norte/Nordeste e
+    municípios de menor PIB per capita do conteudista frente à média da Escola, com a diferença em p.p.;
+  - **principais eixos temáticos** dos cursos do conteudista (8 maiores, em % das matrículas em cursos do
+    catálogo) frente à fatia de cada eixo na Escola;
+  - indicador **Avaliação dos cursos**: nota média dos alunos (todas as avaliações dos cursos do conteudista com
+    matrícula no período) comparada à média de todas as avaliações do catálogo;
+  - coluna **Avaliação** na tabela de cursos do conteudista.
+- Módulo puro `bi/conteudista.py` (eixos e avaliação média ponderada), com testes em `tests/test_conteudista.py`.
+- `nucleo.barras_comparadas` pode escrever o valor ao lado das barras (`valores=True`).
+
 ## [1.8.1] - 2026-12-02
 
 ### Alterado

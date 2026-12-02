@@ -394,7 +394,26 @@ segundo maior valor para não esconder as diferenças.
 """,
     "ct_cursos": """
 **O que mostra:** os cursos do conteudista com matrícula no período, sua fatia nas matrículas do conteudista,
-a variação frente ao período anterior e a taxa de conclusão (concluídas ÷ encerradas).
+a variação frente ao período anterior, a taxa de conclusão (concluídas ÷ encerradas) e a **avaliação** média dos
+alunos (1 a 5, do catálogo; vazia para cursos fora do catálogo ou sem avaliações).
+""",
+    "ct_quem": """
+**O que mostra:** o perfil dos alunos do conteudista escolhido (ponto) frente à **média da Escola** no mesmo
+recorte de filtros (traço escuro), em % das matrículas: mulheres, pessoas pretas e pardas, moradores do interior,
+do Norte e Nordeste e dos municípios dos dois quintis de menor PIB per capita. Ao lado, o valor e a diferença
+em **pontos percentuais**. É o mesmo gráfico do PDF do conteudista.
+
+**Como ler:** ponto à direita do traço = o conteudista alcança mais esse público do que a média da Escola. As
+porcentagens consideram só as matrículas com a informação preenchida (ex.: raça declarada).
+""",
+    "ct_eixos": """
+**O que mostra:** os 8 principais **eixos temáticos** dos cursos do conteudista (classificação do catálogo
+oficial), em % das matrículas do conteudista no período em cursos do catálogo (barra), frente à mesma fatia na
+Escola inteira com os mesmos filtros (traço).
+
+**Como ler:** barra bem maior que o traço indica **especialização** do conteudista nesse eixo. Um curso pode ter
+até quatro eixos, então as fatias somam mais de 100%. Cursos fora do catálogo público (programas exclusivos ou
+retirados da vitrine) não têm eixo e ficam de fora; a nota abaixo do gráfico diz quanto eles pesam.
 """,
 })
 

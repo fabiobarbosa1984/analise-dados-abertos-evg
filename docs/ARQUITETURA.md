@@ -82,6 +82,7 @@ flowchart LR
 | `bi/app.py` | Entrada do painel: tema, logo, navegação e filtros globais |
 | `bi/app_pages/*.py` | Uma página por arquivo |
 | `bi/atencao.py` | Verificações da página Pontos de atenção (uma função por ponto, resultado padronizado) |
+| `bi/conteudista.py` | Cálculos puros do detalhe do conteudista: fatias por eixo temático e avaliação média ponderada |
 | `bi/relatorio_conteudista.py` | PDF de uma página do conteudista (reportlab, tudo em vetor; puro, recebe os números prontos) |
 | `bi/analise_curso.py` | Cálculos puros da Análise de curso e do gráfico dos 10 maiores (sazonalidade, picos, extremos, séries) |
 | `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) e opções de segurança do servidor |

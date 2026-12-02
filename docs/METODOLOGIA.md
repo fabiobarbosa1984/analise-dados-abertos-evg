@@ -96,6 +96,17 @@ O nome original de cada matrícula fica na coluna `conteudista_original`.
 - **Índice de representatividade regional** = (fatia dos alunos do conteudista na região ÷ fatia da população
   brasileira na região) × 100, contando pessoas distintas. 100 = proporcional à população.
 - **Alunos por 100 mil habitantes** = pessoas distintas com UF informada ÷ população do recorte × 100 mil.
+- **Detalhe do conteudista**:
+  - *Quem são os alunos*: os mesmos cinco indicadores do PDF (abaixo), frente à média da Escola no mesmo recorte;
+    diferença em p.p.
+  - *Principais eixos temáticos*: matrículas do período em cursos de cada eixo do catálogo ÷ matrículas do
+    conteudista em cursos do catálogo (cursos fora do catálogo não têm eixo e ficam de fora; a fatia deles é
+    informada). Um curso pode ter até quatro eixos, então as fatias somam mais de 100%. A referência é a mesma
+    conta para a Escola inteira, com os mesmos filtros.
+  - *Avaliação dos cursos*: média de todas as avaliações dos cursos do conteudista com matrícula no período
+    (média de cada curso ponderada pelo número de avaliações; cada curso do catálogo conta uma vez), frente à
+    mesma média sobre todo o catálogo, sem filtros. As notas são acumuladas desde o lançamento do curso e têm
+    forte efeito teto (ver Catálogo de cursos): diferenças de poucos centésimos não são relevantes.
 - Ordenações por taxa ou variação exigem ao menos 500 matrículas no período; o gráfico volume × crescimento
   exige ao menos 100 matrículas no mesmo período do ano anterior.
 
