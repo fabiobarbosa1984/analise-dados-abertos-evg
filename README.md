@@ -27,7 +27,7 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 | **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, **acesso digital dos municípios** (Censo Escolar/INEP), oportunidades por município |
 | **Pontos de atenção** | Verificações automáticas: problemas de qualidade da base (dias sem registro, campos vazios, datas incoerentes, cadastros divergentes, colisões de códigos) e oportunidades (conclusão baixa, equidade, estados e municípios com baixa penetração, quedas, retenção), com prioridade, recomendação e relatório para e-mail |
 | **Efeito de campanhas** | Linha de base por dia da semana, teste placebo e participação no total |
-| **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura; fontes, histórico de cargas, qualidade e dias anômalos |
+| **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura (uma consulta `SELECT` por vez, até 100 mil linhas e 60 s); fontes, histórico de cargas, qualidade e dias anômalos |
 
 Todos os gráficos têm o botão **Como ler**, com a metodologia e a interpretação. Os filtros globais (período,
 ano, eixo, temática, conteudista, curso, região, UF, sexo, faixa etária, cor/raça, vínculo, esfera) valem
@@ -48,6 +48,17 @@ python -m streamlit run bi/app.py              # http://localhost:8501
 No Windows há atalhos (`atualizar.bat`, `abrir_dashboard.bat`) e um script para agendar a atualização
 diária (`agendar_atualizacao.ps1`). Requisitos, agendamento no Linux/macOS, comandos e solução de problemas
 estão em **[docs/OPERACAO.md](docs/OPERACAO.md)**.
+
+### Em contêineres (Docker)
+
+```bash
+cp campanhas.exemplo.csv config/campanhas.csv
+docker compose up -d --build                   # http://127.0.0.1:8080 (1ª carga automática, ~25 min)
+```
+
+Três serviços endurecidos: proxy nginx (única porta, cabeçalhos de segurança, autenticação opcional), painel sem
+acesso à internet e com a base somente leitura, e atualizador diário. Roteiro completo, HTTPS e autenticação em
+**[docs/CONTAINER.md](docs/CONTAINER.md)**; controles e verificações em **[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
 
 ## Como funciona
 
@@ -70,6 +81,10 @@ IBGE (população, PIB, Censo) ───┘     (troca atômica: a base só muda
 | [docs/DICIONARIO_DE_DADOS.md](docs/DICIONARIO_DE_DADOS.md) | Tabelas e colunas da base |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Fluxo de dados, módulos e decisões de projeto |
 | [docs/OPERACAO.md](docs/OPERACAO.md) | Instalação, agendamento, comandos e solução de problemas |
+| [docs/CONTAINER.md](docs/CONTAINER.md) | Execução com Docker: serviços, variáveis, autenticação, HTTPS, atualização da imagem |
+| [docs/SEGURANCA.md](docs/SEGURANCA.md) | Modelo de ameaças, controles, LGPD, varreduras, riscos residuais, endereços externos e licenças |
+| [SECURITY.md](SECURITY.md) | Como relatar uma vulnerabilidade |
+| [docs/DECISOES.md](docs/DECISOES.md) | Registro de decisões de dados e de produto |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Como contribuir e convenções do código |
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
 
@@ -106,8 +121,13 @@ bi/
   ibge.py, catalogo.py coleta dos dados de referência
   inep.py, siape.py    acesso digital (Censo Escolar) e servidores federais por órgão (SIAPE)
   config.py            caminhos e modo offline (variáveis de ambiente)
-  assets/              logotipos
-.streamlit/config.toml tema visual
+  seguranca.py         conexões blindadas ao banco, SQL livre com limites, CSV e textos seguros
+  rede.py              downloads só HTTPS/.gov.br, com tetos de tamanho e extração de ZIP protegida
+  agendador.py         carga diária no contêiner (sem cron)
+  assets/, static/     logotipos, ícone e fonte Georama servida localmente
+.streamlit/config.toml tema visual e opções de segurança do servidor
+Dockerfile, compose.yaml, docker/   imagem, serviços, proxy nginx e lock de dependências com hash
+config/                campanhas e autenticação do proxy no modo contêiner (não versionados)
 docs/                  documentação
 tests/                 testes automatizados e gerador de dados sintéticos
 scripts/               atalhos para Linux/macOS e verificar_paginas.py (páginas na base real + PNG dos gráficos)
@@ -120,6 +140,8 @@ CLAUDE.md, .claude/    orientação e roteiros para sessões do Claude Code (ver
   (apesar da extensão, é um ZIP com um CSV separado por `|`; snapshot completo diário; códigos anonimizados).
 - **Catálogo de cursos**: `https://api-evg.enap.gov.br/v1/cursos/exportar/csv` e a API `v1/cursos`.
 - **IBGE**: API de Localidades, SIDRA (tabelas 6579, 4714, 9605 e 5938) e API de Malhas.
+- **INEP**: Microdados do Censo Escolar (`download.inep.gov.br`), para o acesso digital dos municípios.
+- **SIAPE**: cadastro de servidores do Portal da Transparência, agregado por órgão (o arquivo bruto é apagado).
 
 ## Licença
 

@@ -3,17 +3,37 @@
 # Paleta de gráficos validada para daltonismo (protan/deutan) e contraste.
 # Tema SEMPRE claro (base = "light"), independente do tema do sistema operacional: fundo branco funciona
 # melhor para recortar gráficos e colar em e-mails e apresentações.
+#
+# Segurança (ver docs/SEGURANCA.md): as fontes são servidas pelo próprio painel (bi/static/fontes; nenhum acesso
+# do navegador ao Google Fonts); opções de servidor explícitas abaixo. O contêiner reforça algumas por variável de
+# ambiente (ex.: STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none, para não mostrar detalhes de erro a visitantes).
 
 [browser]
-gatherUsageStats = false
+gatherUsageStats = false            # sem telemetria
 
 [client]
 toolbarMode = "minimal"
 
+[server]
+address = "127.0.0.1"                # uso local: só esta máquina (o contêiner sobrescreve com STREAMLIT_SERVER_ADDRESS)
+enableXsrfProtection = true         # padrão, explícito: token anti-CSRF
+enableCORS = true                   # padrão, explícito: só a própria origem
+xsrfCookieSameSite = "strict"
+maxUploadSize = 1                   # MB; o painel não recebe arquivos
+maxMessageSize = 200                # MB por mensagem (tabelas grandes)
+enableStaticServing = true          # só para as fontes em bi/static
+enableAgentApi = false              # API experimental de agentes desligada
+runOnSave = false
+
+[[theme.fontFaces]]
+family = "Georama"
+url = "app/static/fontes/Georama.ttf"
+weight = "100 900"
+
 [theme]
 base = "light"
-font = "'Source Sans Pro':https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap"
-headingFont = "'Georama':https://fonts.googleapis.com/css2?family=Georama:wght@500;600;700&display=swap"
+font = "sans-serif"                 # Source Sans, embutida no Streamlit
+headingFont = "Georama"
 baseFontSize = 15
 headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "12px"]
 headingFontWeights = [700, 600, 600, 600, 600, 600]

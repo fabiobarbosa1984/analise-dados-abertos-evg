@@ -241,7 +241,7 @@ media_uf = mun.pes.sum() / mun.populacao.sum() * 1e5
 a, b = st.columns([3, 2])
 with a, st.container(border=True, height="stretch"):
     c1, c2 = st.columns([3, 2], vertical_alignment="center")
-    c1.markdown(f"**Municípios · {sel}**")
+    c1.markdown(f"**Municípios · {nc.md(sel)}**")
     camada = c2.segmented_control("Mapa", ["Alunos/100 mil hab.", "Acesso digital"], default="Alunos/100 mil hab.",
                                   key="geo_mapa_mun_camada", required=True, label_visibility="collapsed")
     mapa_mun = mun.assign(pen_cap=mun.pen.clip(upper=mun.pen.quantile(0.97)))
@@ -289,5 +289,5 @@ with st.expander(f"Todos os municípios de {sel}"):
                                 "mat": st.column_config.NumberColumn("Matrículas", format="localized"),
                                 "pes": st.column_config.NumberColumn("Alunos", format="localized"),
                                 "pen": st.column_config.NumberColumn("Alunos/100 mil", format="%.0f")})
-    st.download_button("Baixar CSV", mun.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+    st.download_button("Baixar CSV", nc.csv_download(mun),
                        f"municipios_{sel}.csv", icon=":material/download:")

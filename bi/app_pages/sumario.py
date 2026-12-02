@@ -19,7 +19,7 @@ f = nc.filtros()
 v = nc.versao_db()
 ant_ini, ant_fim = f.anterior()
 aa_ini, aa_fim = f.ano_anterior()
-st.caption(f":material/filter_alt: {f.descricao()}  ·  comparado a **{ant_ini:%d/%m/%Y}–{ant_fim:%d/%m/%Y}** "
+st.caption(f":material/filter_alt: {nc.md(f.descricao())}  ·  comparado a **{ant_ini:%d/%m/%Y}–{ant_fim:%d/%m/%Y}** "
            f"(período anterior) e **{aa_ini:%d/%m/%Y}–{aa_fim:%d/%m/%Y}** (ano anterior)")
 
 ref = nc.referencia_populacional(f)
@@ -235,7 +235,7 @@ with st.container(border=True):
     st.dataframe(comp, hide_index=True, key="sx_comparativo_tab", alt="Quadro comparativo dos principais indicadores")
     nc.explicar("sx_comparativo")
     c1, c2 = st.columns(2)
-    c1.download_button("Baixar quadro (CSV)", comp.to_csv(index=False, sep=";").encode("utf-8-sig"),
+    c1.download_button("Baixar quadro (CSV)", nc.csv_download(comp),
                        f"sumario_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv", icon=":material/download:", width="stretch")
     tabela_md = "\n".join(["| " + " | ".join(comp.columns) + " |", "|" + "---|" * len(comp.columns)]
                           + ["| " + " | ".join(str(x) if x is not None else "—" for x in r) + " |"

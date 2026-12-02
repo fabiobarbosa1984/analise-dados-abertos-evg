@@ -23,7 +23,6 @@ import shutil
 import sys
 import time
 import unicodedata
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -31,6 +30,7 @@ import duckdb
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rede  # noqa: E402
 from config import DADOS, RAIZ, offline  # noqa: E402
 
 DIR = DADOS / "siape"
@@ -38,6 +38,8 @@ ARQ = DIR / "servidores_por_orgao.csv"
 ARQ_ALIASES = RAIZ / "orgaos_correspondencia.csv"
 URL = "https://portaldatransparencia.gov.br/download-de-dados/servidores/{aaaamm}_Servidores_SIAPE"
 VALIDADE_DIAS = 30
+#: Tetos de tamanho (o ZIP real tem ~100 MB e o cadastro ~1 GB).
+LIMITE_ZIP, LIMITE_CSV = 2 * 1024**3, 6 * 1024**3
 
 #: Exercício fora do Executivo Federal (servidores cedidos) ou em ex-territórios: não entram no denominador.
 FORA = r"^(?:Estados|Prefeitura|Governo do|Tribunal|C[aâ]mara|Senado|Minist[eé]rio P[uú]blico|Superior Tribunal|" \
@@ -197,7 +199,8 @@ def atualizar(forcar: bool = False, log=print) -> bool:
     if not forcar and ARQ.exists() and time.time() - ARQ.stat().st_mtime < VALIDADE_DIAS * 86400:
         return False
     tmp = DIR / "tmp"
-    tmp.mkdir(exist_ok=True)
+    shutil.rmtree(tmp, ignore_errors=True)   # sobra de execução interrompida: pode conter dados pessoais brutos
+    tmp.mkdir()
     try:
         mes = dt.date.today().replace(day=1)
         for _ in range(8):
@@ -205,19 +208,18 @@ def atualizar(forcar: bool = False, log=print) -> bool:
             aaaamm = f"{mes:%Y%m}"
             zip_ = tmp / f"{aaaamm}.zip"
             try:
-                req = urllib.request.Request(URL.format(aaaamm=aaaamm), headers={"User-Agent": "bi-evg-local/1.0"})
-                with urllib.request.urlopen(req, timeout=600) as r, open(zip_, "wb") as f:
-                    shutil.copyfileobj(r, f)
-                if not zipfile.is_zipfile(zip_):
-                    continue
-            except Exception:  # noqa: BLE001
+                rede.baixar(URL.format(aaaamm=aaaamm), zip_, limite=LIMITE_ZIP, timeout=600)
+            except Exception as e:  # noqa: BLE001 - mês ainda não publicado (404) ou falha de rede: tenta o anterior
+                log(f"SIAPE: {mes:%m/%Y} indisponível ({type(e).__name__})")
+                continue
+            if not zipfile.is_zipfile(zip_):
+                log(f"SIAPE: {mes:%m/%Y} não é um ZIP válido")
                 continue
             log(f"SIAPE: cadastro de {mes:%m/%Y}...")
             with zipfile.ZipFile(zip_) as z:
                 nome = next(n for n in z.namelist() if n.endswith("_Cadastro.csv"))
-                csv = tmp / "cadastro.csv"
-                with z.open(nome) as src, open(csv, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
+            csv = tmp / "cadastro.csv"
+            rede.extrair_membro(zip_, nome, csv, LIMITE_CSV)
             df = agregar(csv).assign(referencia=f"{mes:%Y-%m}")
             if df.servidores.sum() < 100_000:
                 raise RuntimeError(f"SIAPE {aaaamm}: só {df.servidores.sum()} servidores")

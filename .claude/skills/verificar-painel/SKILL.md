@@ -7,8 +7,10 @@ description: Verifica o BI EVG de ponta a ponta antes de entregar uma mudança -
 
 Rode na raiz do projeto (`c:/Projetos/BI.EVG`), nesta ordem, parando para corrigir o que falhar.
 
-1. **Lint**
+1. **Lint e segurança**
    `.venv/Scripts/python.exe -m ruff check bi tests scripts`
+   `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` (deve continuar com 0 alta e só os
+   B608 de confiança baixa já triados em `docs/SEGURANCA.md` §7; alerta novo = corrigir ou justificar lá)
 
 2. **Testes da área alterada** (rápido), depois a **suíte completa** (~3,5 min; pode ir em segundo plano):
    `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider tests/test_<area>.py`

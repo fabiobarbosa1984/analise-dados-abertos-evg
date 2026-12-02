@@ -257,3 +257,13 @@ indisponibilidade da plataforma também movem a série. Cadastre todas as campan
   São Luiz → São Luiz do Anauá, Governador Edison Lobão → Ribeirãozinho do Maranhão).
 - **Dias anômalos**: dias com menos de 15% das matrículas esperadas para aquele dia da semana (média das 4
   semanas anteriores).
+
+## Exportações e Consulta SQL
+
+- **CSV exportado** (botões "Baixar CSV"): separador `;`, vírgula decimal, UTF-8 com BOM (abre direto no Excel
+  brasileiro). Textos que começam com `=`, `+`, `-` ou `@` ganham um apóstrofo na frente para o Excel não os
+  executar como fórmula; números negativos não são alterados. Ver [SEGURANCA.md](SEGURANCA.md).
+- **Consulta SQL**: uma instrução de leitura (`SELECT`, `WITH ... SELECT`, `DESCRIBE`, `EXPLAIN`) por vez. O
+  resultado mostra no máximo **100 mil linhas** (com aviso quando há mais; para totais, agregue na própria
+  consulta); a consulta é interrompida após **60 segundos** e usa até 2 GB de memória. Funções que revelam a
+  configuração do servidor não estão disponíveis.

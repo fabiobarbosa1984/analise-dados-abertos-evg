@@ -3,6 +3,45 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-12-02
+
+### Adicionado
+- **Execução em contêineres** (`Dockerfile`, `compose.yaml`, `docs/CONTAINER.md`): serviços `proxy` (nginx sem
+  privilégios, única porta publicada, em `127.0.0.1:8080` por padrão), `painel` (Streamlit em rede interna sem
+  internet, base somente leitura) e `atualizador` (carga diária pelo novo `bi/agendador.py`). Imagem com base
+  fixada por *digest*, dependências com *hash* obrigatório (`docker/requirements.lock`), usuário sem privilégios,
+  sistema de arquivos somente leitura, sem *capabilities*, limites de memória/CPU/processos e *healthcheck*.
+- Proxy com CSP e cabeçalhos de segurança, limite de requisições e conexões por IP, corpo máximo de 1 MB, lista de
+  métodos e autenticação básica opcional (`config/nginx-auth/`).
+- **Documentação para a revisão de segurança**: `SECURITY.md` (como relatar) e `docs/SEGURANCA.md` (modelo de
+  ameaças, controles, LGPD, varreduras, triagem da análise estática, riscos residuais, endereços externos,
+  licenças e lista de verificação de implantação).
+- `tests/test_seguranca.py` (54 testes) e, no CI, *job* de segurança com `bandit` e `pip-audit`.
+
+### Segurança
+- Todas as conexões do painel ao DuckDB passam por `bi/seguranca.py`: somente leitura, **sem acesso externo**
+  (arquivos fora da base, rede e extensões bloqueados) e configuração travada.
+- **Consulta SQL** reescrita: uma instrução `SELECT`/`EXPLAIN` por vez (validada pelo analisador do DuckDB),
+  funções de configuração bloqueadas, tetos de 20 mil caracteres, 100 mil linhas, 60 s, 2 GB e 2 consultas
+  simultâneas.
+- **Downloads** por `bi/rede.py`: só HTTPS e domínios `.gov.br` (também nos redirecionamentos), tetos de tamanho,
+  extração de ZIP protegida contra *zip slip* e *zip bomb*. SIAPE: pasta temporária com dados pessoais limpa antes
+  e depois de cada execução.
+- **CSV exportado** sem injeção de fórmula (`nc.csv_download` em todas as páginas).
+- Textos de dados e do usuário escapados antes do markdown (`nc.md`); campanhas com limpeza de texto, limites de
+  tamanho e gravação atômica sob trava; link do curso só para o domínio da Escola.
+- SQL da carga sem concatenação de valores (`read_csv(?)`, `ATTACH ?`, padronização de conteudistas por tabela
+  temporária, nomes validados por `identificador`, configuração da conexão por parâmetro).
+- Streamlit: XSRF com cookie `SameSite=Strict`, upload de 1 MB, API de agentes desligada, sem telemetria e, no
+  uso local, **ligado só a `127.0.0.1`** (antes aceitava conexões da rede local).
+- Fonte Georama e ícone do navegador servidos pelo próprio painel (nada carregado do Google Fonts).
+- CI com permissões mínimas e ações fixadas por *commit*.
+
+### Alterado
+- Texto do corpo na fonte Source Sans embutida no Streamlit (antes vinha do Google Fonts); títulos continuam em
+  Georama, agora servida localmente.
+- `BI_EVG_MEMORIA` define a memória do DuckDB na carga (padrão 8GB; 6GB no contêiner).
+
 ## [1.6.0] - 2026-12-01
 
 ### Adicionado

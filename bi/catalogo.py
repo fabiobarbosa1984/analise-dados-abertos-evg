@@ -16,10 +16,10 @@ from __future__ import annotations
 import hashlib
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rede  # noqa: E402
 from config import DIR_CATALOGO as DIR  # noqa: E402
 from config import offline
 
@@ -38,9 +38,7 @@ def atualizar(log=print) -> bool:
     dados = None
     for tentativa in range(1, 4):
         try:
-            req = urllib.request.Request(URL, headers={"User-Agent": "bi-evg-local/1.0"})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                dados = r.read()
+            dados = rede.ler(URL, limite=50 * rede.MB, timeout=120)
             break
         except Exception as e:  # noqa: BLE001
             if tentativa == 3:
@@ -84,9 +82,7 @@ def atualizar_api(log=print) -> None:
     registros, pagina = [], 1
     try:
         while True:
-            req = urllib.request.Request(URL_API.format(pagina=pagina), headers={"User-Agent": "bi-evg-local/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                d = json.loads(r.read())
+            d = json.loads(rede.ler(URL_API.format(pagina=pagina), limite=10 * rede.MB, timeout=60))
             registros += d["data"]
             if pagina >= d["meta"]["last_page"] or pagina > 50:
                 break

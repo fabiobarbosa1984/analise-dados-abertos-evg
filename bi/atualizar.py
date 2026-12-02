@@ -30,20 +30,25 @@ import shutil
 import sys
 import time
 import urllib.error
-import urllib.request
 import zipfile
 from pathlib import Path
 
 import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # permite rodar como script: python bi/atualizar.py
+import rede  # noqa: E402
 from config import ARQ_PADRONIZACAO, CONTEUDISTA_ENAP, DADOS, DB, DB_BUILD, DIR_DOWNLOAD, DIR_LOG, DIR_TMP, ESTADO, RAIZ  # noqa: E402,F401
 
 URL_BASE = "https://dadosaberto.evg.gov.br/"
 PADRAO_NOME = "{data}_escolavirtual_dadosabertos_matriculas_utf8.rar"
 DIAS_PARA_TRAS = 7          # quantos dias voltar procurando o arquivo mais recente
 MANTER_DOWNLOADS = 2        # quantos .rar antigos manter em disco
-MEMORIA_DUCKDB = "8GB"
+#: Memória máxima do DuckDB na carga (variável BI_EVG_MEMORIA, ex.: "6GB"; no contêiner, abaixo do limite dele).
+MEMORIA_DUCKDB = os.environ.get("BI_EVG_MEMORIA", "8GB")
+if not re.fullmatch(r"\d{1,4}(\.\d+)?\s?[KMGT]i?B", MEMORIA_DUCKDB):
+    raise SystemExit(f"BI_EVG_MEMORIA inválida: {MEMORIA_DUCKDB!r} (use, por exemplo, 6GB)")
+#: Maior CSV de matrículas aceito na extração (o real tem ~12 GB): acima disso, o arquivo é suspeito.
+LIMITE_CSV = 60 * 1024**3
 
 COLUNAS = [
     "cod_matricula", "dt_matricula", "cod_curso", "nome_curso", "cod_turma", "nome_turma",
@@ -84,9 +89,8 @@ def salvar_estado(estado: dict) -> None:
 
 
 def requisicao(url: str, metodo: str = "GET", headers: dict | None = None):
-    """Abre uma URL com User-Agent genérico e timeout (ponto único de acesso à rede, fácil de simular nos testes)."""
-    req = urllib.request.Request(url, method=metodo, headers={"User-Agent": "bi-evg-local/1.0", **(headers or {})})
-    return urllib.request.urlopen(req, timeout=60)
+    """Abre uma URL pela política de rede do projeto (:mod:`rede`: só HTTPS e domínios .gov.br, com timeout)."""
+    return rede.abrir(url, metodo, headers, timeout=60)
 
 
 # ----------------------------------------------------------------------------- download
@@ -128,6 +132,8 @@ def baixar(url: str, destino: Path, tamanho_esperado: int, tentativas: int = 5) 
                     while bloco := r.read(8 * 1024 * 1024):
                         f.write(bloco)
                         baixado += len(bloco)
+                        if baixado > tamanho_esperado:      # servidor mandando mais que o anunciado
+                            raise rede.ErroRede("download maior que o tamanho anunciado")
                         if time.time() - ultimo_log > 30:
                             log.info("  baixando... %.1f%%", 100 * baixado / tamanho_esperado)
                             ultimo_log = time.time()
@@ -158,8 +164,7 @@ def extrair_csv(arquivo_zip: Path) -> Path:
         if livre < m.file_size * 2.2:
             raise RuntimeError(f"Espaço em disco insuficiente: {livre/1e9:.1f} GB livres")
         log.info("Extraindo %s (%.2f GB)...", nome, m.file_size / 1e9)
-        with z.open(m) as src, open(destino, "wb") as dst:
-            shutil.copyfileobj(src, dst, 16 * 1024 * 1024)
+    rede.extrair_membro(arquivo_zip, m.filename, destino, LIMITE_CSV)
     return destino
 
 
@@ -232,7 +237,7 @@ SELECT TRY_CAST(c."ID do Curso" AS INTEGER)                                    A
        CASE WHEN TRY_CAST(a.total_avaliacoes AS INTEGER) > 0
             THEN TRY_CAST(a.media_avaliacao AS DOUBLE) END                     AS avaliacao_media,
        TRY_CAST(a.total_avaliacoes AS INTEGER)                                 AS avaliacoes,
-       CASE WHEN a.tx_slug IS NOT NULL
+       CASE WHEN regexp_full_match(a.tx_slug, '[A-Za-z0-9_-]{{1,200}}')         -- só identificador seguro no link
             THEN 'https://www.escolavirtual.gov.br/cursos/' || a.tx_slug END   AS url,
        {norm} AS chave_nome
 FROM csv c LEFT JOIN api a ON TRY_CAST(a.id_curso AS INTEGER) = TRY_CAST(c."ID do Curso" AS INTEGER);
@@ -305,8 +310,11 @@ def ler_padronizacao(arquivo: Path | None = None) -> list[tuple[str, str]]:
     return sorted((de, para) for de, para in mapa.items() if de != para)
 
 
-def _texto_sql(s: str) -> str:
-    return "'" + s.replace("'", "''") + "'"
+def identificador(nome: str) -> str:
+    """Nome de tabela/coluna gerado pelo próprio código: só letras, dígitos e ``_`` (nunca vem do usuário)."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nome):
+        raise ValueError(f"identificador SQL inválido: {nome!r}")
+    return nome
 
 
 def tratar_conteudistas(con: duckdb.DuckDBPyConnection, tabela: str,
@@ -318,27 +326,31 @@ def tratar_conteudistas(con: duckdb.DuckDBPyConnection, tabela: str,
     2. em curso que tem a Enap e outro(s) conteudista(s) (já padronizados), as matrículas atribuídas à Enap
        passam para o outro; havendo mais de um, para o de mais matrículas no curso.
     """
+    tabela = identificador(tabela)
     pad = ler_padronizacao() if padronizacao is None else padronizacao
-    valores = ", ".join(f"({_texto_sql(de)}, {_texto_sql(para)})" for de, para in pad) or "(NULL, NULL)"
-    e = _texto_sql(enap)
-    con.execute(f"""
+    # valores vindos de arquivo entram como PARÂMETROS (tabela temporária), nunca no texto do SQL
+    con.execute("CREATE OR REPLACE TEMP TABLE _padronizacao (de VARCHAR, para VARCHAR)")
+    if pad:
+        con.executemany("INSERT INTO _padronizacao VALUES (?, ?)", [list(x) for x in pad])
+    sql = f"""
         CREATE OR REPLACE TABLE {tabela} AS
-        WITH pad(de, para) AS (VALUES {valores}),
-        p AS (SELECT b.*, coalesce(pad.para, b.conteudista) AS cont_pad
-              FROM {tabela} b LEFT JOIN pad ON pad.de = b.conteudista),
+        WITH p AS (SELECT b.*, coalesce(pad.para, b.conteudista) AS cont_pad
+                   FROM {tabela} b LEFT JOIN _padronizacao pad ON pad.de = b.conteudista),
         outro AS (
-            SELECT cod_curso, arg_max(cont_pad, n) FILTER (WHERE cont_pad <> {e}) AS outro
+            SELECT cod_curso, arg_max(cont_pad, n) FILTER (WHERE cont_pad <> $enap) AS outro
             FROM (SELECT cod_curso, cont_pad, count(*) AS n FROM p WHERE cont_pad IS NOT NULL GROUP BY 1, 2)
             GROUP BY 1
-            HAVING bool_or(cont_pad = {e}) AND count(*) >= 2)
+            HAVING bool_or(cont_pad = $enap) AND count(*) >= 2)
         SELECT p.* EXCLUDE (cont_pad) REPLACE (
-                   CASE WHEN p.cont_pad = {e} AND o.outro IS NOT NULL THEN o.outro ELSE p.cont_pad END AS conteudista),
+                   CASE WHEN p.cont_pad = $enap AND o.outro IS NOT NULL THEN o.outro ELSE p.cont_pad END AS conteudista),
                p.conteudista AS conteudista_original
-        FROM p LEFT JOIN outro o USING (cod_curso)""")
-    n = con.execute(f"""SELECT count(*) FILTER (WHERE conteudista IS DISTINCT FROM conteudista_original),
-                               count(DISTINCT cod_curso) FILTER (WHERE conteudista_original = {e}
-                                                                 AND conteudista <> {e})
-                        FROM {tabela}""").fetchone()
+        FROM p LEFT JOIN outro o USING (cod_curso)"""  # nosec B608  # tabela validada por identificador()
+    con.execute(sql, {"enap": enap})
+    con.execute("DROP TABLE _padronizacao")
+    sql = f"""SELECT count(*) FILTER (WHERE conteudista IS DISTINCT FROM conteudista_original),
+                     count(DISTINCT cod_curso) FILTER (WHERE conteudista_original = $enap AND conteudista <> $enap)
+              FROM {tabela}"""  # nosec B608  # tabela validada por identificador()
+    n = con.execute(sql, {"enap": enap}).fetchone()
     log.info("Conteudistas: %s matrículas ajustadas; %s cursos deixaram de ser atribuídos à Enap", n[0], n[1])
 
 
@@ -420,8 +432,8 @@ def montar_acesso_digital(con: duckdb.DuckDBPyConnection, baixar: bool = True) -
         except Exception as e:  # noqa: BLE001
             log.warning("Censo Escolar (INEP) indisponível; acesso digital mantido do cache: %s", e)
     if inep.ARQ.exists():
-        con.execute(f"""CREATE OR REPLACE TABLE acesso_digital_municipio AS
-                        SELECT * FROM read_csv('{inep.ARQ.as_posix()}', header=true)""")
+        con.execute("CREATE OR REPLACE TABLE acesso_digital_municipio AS SELECT * FROM read_csv(?, header=true)",
+                    [inep.ARQ.as_posix()])
     else:
         log.warning("Sem dados de acesso digital (data/inep): a faixa digital fica vazia.")
         con.execute("""CREATE OR REPLACE TABLE acesso_digital_municipio (cod_ibge BIGINT, escolas BIGINT, alunos BIGINT,
@@ -479,6 +491,8 @@ def montar_catalogo(con: duckdb.DuckDBPyConnection, baixar: bool = True) -> None
     if not catalogo.ARQ_API.exists():   # garante o arquivo para o JOIN, mesmo vazio
         catalogo.ARQ_API.write_text("id_curso|tx_slug|media_avaliacao|total_avaliacoes|tx_idioma|tx_nome_curso\n",
                                     encoding="utf-8")
+    # caminhos vêm da configuração do servidor (nunca do usuário); aspas escapadas. SQL com várias instruções
+    # não aceita parâmetros, por isso o literal.
     caminho = lambda f: f.as_posix().replace("'", "''")  # noqa: E731
     con.execute(SQL_CATALOGO.format(arq=caminho(catalogo.ARQ), arq_api=caminho(catalogo.ARQ_API),
                                     norm=NORM.format('c."Nome do Curso"'), norm_d=NORM.format("d.nome_curso")))
@@ -532,11 +546,11 @@ def enriquecer(con: duckdb.DuckDBPyConnection, origem: str) -> None:
 
 def _conectar_build() -> duckdb.DuckDBPyConnection:
     """Abre a base em construção com limites de memória e pasta de transbordo em data/tmp."""
-    con = duckdb.connect(str(DB_BUILD))
-    con.execute(f"SET memory_limit='{MEMORIA_DUCKDB}'")
-    con.execute(f"SET temp_directory='{(DIR_TMP / 'duckdb_spill').as_posix()}'")
-    con.execute("SET preserve_insertion_order=false")
-    return con
+    return duckdb.connect(str(DB_BUILD), config={          # configuração por parâmetro, sem montar SQL
+        "memory_limit": MEMORIA_DUCKDB,
+        "temp_directory": (DIR_TMP / "duckdb_spill").as_posix(),
+        "preserve_insertion_order": False,
+    })
 
 
 def _trocar_base() -> None:
@@ -565,11 +579,12 @@ def carregar(csv: Path, data_arquivo: str, etag: str | None) -> None:
     con.execute("""CREATE TABLE historico_situacao (data_arquivo VARCHAR, sit_matricula VARCHAR, n BIGINT)""")
     if DB.exists():
         try:
-            con.execute(f"ATTACH '{DB.as_posix()}' AS antigo (READ_ONLY)")
+            con.execute("ATTACH ? AS antigo (READ_ONLY)", [DB.as_posix()])
             for t in ("historico_cargas", "historico_situacao"):
                 existe = con.execute("SELECT count(*) FROM duckdb_tables() WHERE database_name='antigo' AND table_name=?", [t]).fetchone()[0]
                 if existe:
-                    con.execute(f"INSERT INTO {t} SELECT * FROM antigo.{t} WHERE data_arquivo <> ?", [data_arquivo])
+                    sql = f"INSERT INTO {t} SELECT * FROM antigo.{t} WHERE data_arquivo <> ?"  # nosec B608  # nomes fixos
+                    con.execute(sql, [data_arquivo])
             con.execute("DETACH antigo")
         except duckdb.Error as e:
             log.warning("Não foi possível copiar o histórico da base anterior: %s", e)
@@ -615,15 +630,15 @@ def reprocessar() -> None:
         DB_BUILD.unlink()
     log.info("Reprocessando a base atual...")
     con = _conectar_build()
-    con.execute(f"ATTACH '{DB.as_posix()}' AS antigo (READ_ONLY)")
+    con.execute("ATTACH ? AS antigo (READ_ONLY)", [DB.as_posix()])
     for t in ("historico_cargas", "historico_situacao"):
-        con.execute(f"CREATE TABLE {t} AS SELECT * FROM antigo.{t}")
+        con.execute(f"CREATE TABLE {t} AS SELECT * FROM antigo.{t}")  # nosec B608  # nomes fixos do código
     # parte do nome ORIGINAL do conteudista (se a base já foi tratada), para a padronização valer de novo
     tem_original = con.execute("""SELECT count(*) FROM duckdb_columns() WHERE database_name = 'antigo'
                                   AND table_name = 'matriculas' AND column_name = 'conteudista_original'""").fetchone()[0]
     colunas = COLUNAS_TIPADAS.replace(
         "conteudista,", "coalesce(conteudista_original, conteudista) AS conteudista,") if tem_original else COLUNAS_TIPADAS
-    con.execute(f"CREATE TABLE matriculas_bruta AS SELECT {colunas} FROM antigo.matriculas")
+    con.execute(f"CREATE TABLE matriculas_bruta AS SELECT {colunas} FROM antigo.matriculas")  # nosec B608  # colunas fixas
     con.execute("DETACH antigo")
     montar_ibge(con)
     montar_acesso_digital(con)

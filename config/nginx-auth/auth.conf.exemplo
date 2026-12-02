@@ -1,0 +1,3 @@
+# Autenticação básica do proxy (opcional). Copie para auth.conf e crie o arquivo htpasswd (docs/CONTAINER.md).
+auth_basic "BI EVG";
+auth_basic_user_file /etc/nginx/auth/htpasswd;

@@ -105,7 +105,7 @@ def cartao(p: at.Ponto) -> None:
                 if extra is not None and not extra.empty:
                     st.caption("Evolução por ano")
                     st.dataframe(extra, hide_index=True, key=f"pa_tab_{p.id}_ano", column_config=_formatar(extra))
-                st.download_button("Baixar (CSV)", dados.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+                st.download_button("Baixar (CSV)", nc.csv_download(dados),
                                    f"{_slug(p.titulo)}.csv", icon=":material/download:", key=f"pa_csv_{p.id}")
 
 

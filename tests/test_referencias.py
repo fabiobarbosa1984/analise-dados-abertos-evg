@@ -45,7 +45,7 @@ def test_catalogo_rejeita_cabecalho_inesperado(monkeypatch, tmp_path):
     monkeypatch.setattr(catalogo, "DIR", tmp_path)
     monkeypatch.setattr(catalogo, "ARQ", tmp_path / "catalogo_cursos.csv")
     catalogo.ARQ.write_text(catalogo.CABECALHO + "\n1|Curso antigo\n", encoding="utf-8")
-    monkeypatch.setattr(catalogo.urllib.request, "urlopen", lambda *a, **k: _Resp(b"<html>erro</html>"))
+    monkeypatch.setattr(catalogo.rede, "ler", lambda *a, **k: b"<html>erro</html>")
     assert catalogo.atualizar(log=lambda *a: None) is False
     assert "Curso antigo" in catalogo.ARQ.read_text(encoding="utf-8")      # cópia local preservada
 
@@ -55,7 +55,7 @@ def test_catalogo_detecta_mudanca(monkeypatch, tmp_path):
     monkeypatch.setattr(catalogo, "DIR", tmp_path)
     monkeypatch.setattr(catalogo, "ARQ", tmp_path / "catalogo_cursos.csv")
     novo = (catalogo.CABECALHO + "\n1|Curso novo\n").encode()
-    monkeypatch.setattr(catalogo.urllib.request, "urlopen", lambda *a, **k: _Resp(novo))
+    monkeypatch.setattr(catalogo.rede, "ler", lambda *a, **k: novo)
     assert catalogo.atualizar(log=lambda *a: None) is True
     assert catalogo.atualizar(log=lambda *a: None) is False                # mesmo conteúdo
 
@@ -66,13 +66,13 @@ def test_catalogo_api_pagina_ate_o_fim(monkeypatch, tmp_path):
     monkeypatch.setattr(catalogo.time, "sleep", lambda s: None)
     paginas = []
 
-    def falso(req, timeout=60):
-        pagina = int(req.full_url.split("page=")[1])
+    def falso(url, limite=None, timeout=60):
+        pagina = int(url.split("page=")[1])
         paginas.append(pagina)
         dados = [{"id_curso": pagina * 10 + i, "tx_slug": f"curso-{pagina}-{i}", "media_avaliacao": 4.5,
                   "total_avaliacoes": 3, "tx_idioma": "Português", "tx_nome_curso": f"C{pagina}{i}"} for i in range(2)]
-        return _Resp(json.dumps({"data": dados, "meta": {"last_page": 3}}).encode())
-    monkeypatch.setattr(catalogo.urllib.request, "urlopen", falso)
+        return json.dumps({"data": dados, "meta": {"last_page": 3}}).encode()
+    monkeypatch.setattr(catalogo.rede, "ler", falso)
     catalogo.atualizar_api(log=lambda *a: None)
     assert paginas == [1, 2, 3]
     df = pd.read_csv(catalogo.ARQ_API, sep="|")

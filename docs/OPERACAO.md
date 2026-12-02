@@ -5,9 +5,14 @@
 - Python 3.11 ou superior (testado em 3.12, 3.13 e 3.14).
 - Cerca de **15 GB livres** durante a atualização (download de ~1,6 GB, CSV temporário de ~10 GB e a base
   nova); depois ficam a base (~2,5 GB) e os dois últimos downloads.
-- 8 GB de RAM ou mais (o DuckDB usa até 8 GB e transborda para disco se precisar; ajuste
-  `MEMORIA_DUCKDB` em `bi/atualizar.py`).
-- Internet para a atualização diária. O painel funciona offline.
+- 8 GB de RAM ou mais (o DuckDB usa até 8 GB e transborda para disco se precisar; ajuste com a variável
+  `BI_EVG_MEMORIA`, ex.: `6GB`).
+- Internet para a atualização diária, só para domínios `.gov.br` por HTTPS (lista em
+  [SEGURANCA.md §9](SEGURANCA.md#9-endereços-externos-liberação-de-firewall)). O painel funciona offline.
+
+Esta página descreve o uso **local** (Windows, Linux ou macOS, com Python). Para servidor ou uso compartilhado,
+use os contêineres: **[CONTAINER.md](CONTAINER.md)**. No uso local, o painel só aceita conexões da própria
+máquina (`127.0.0.1`).
 
 ## Instalação
 
@@ -56,6 +61,9 @@ catálogo de cursos é renovado (segundos).
 | `BI_EVG_DADOS` | Outra pasta de dados (ex.: disco maior) |
 | `BI_EVG_CAMPANHAS` | Outro arquivo de campanhas (ex.: compartilhado na rede) |
 | `BI_EVG_OFFLINE=1` | Não baixa IBGE/catálogo; usa só o que está em disco |
+| `BI_EVG_MEMORIA` | Memória do DuckDB na carga (padrão `8GB`) |
+| `BI_EVG_TEMP_DUCKDB` | Pasta de transbordo das consultas do painel (usada no contêiner, onde a base é somente leitura) |
+| `BI_EVG_HORA` | Horário da carga diária do agendador do contêiner (`bi/agendador.py`; padrão `07:00`) |
 
 ## Solução de problemas
 
@@ -68,6 +76,8 @@ catálogo de cursos é renovado (segundos).
 | "Espaço em disco insuficiente" | Libere ~15 GB ou aponte `BI_EVG_DADOS` para outro disco |
 | Catálogo/IBGE indisponível | A carga continua com a cópia local; o aviso fica no log |
 | Painel lento na primeira abertura | Normal: as consultas vão para o cache e as próximas são instantâneas |
+| Outro computador da rede não abre o painel | Proposital: o uso local só aceita `127.0.0.1`. Para compartilhar, use os contêineres com autenticação ([CONTAINER.md](CONTAINER.md)) |
+| "domínio fora da lista permitida" ou "esquema não permitido (só https)" no log | Uma fonte mudou de endereço ou redirecionou para fora do `.gov.br`. Confira o endereço; a lista fica em `bi/rede.py` |
 
 Logs: `data/logs/atualizar_AAAAMM.log`.
 

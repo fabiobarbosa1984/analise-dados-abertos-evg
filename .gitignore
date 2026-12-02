@@ -27,3 +27,18 @@ Thumbs.db
 
 # Claude Code: configurações pessoais (o resto de .claude/ é versionado)
 .claude/settings.local.json
+
+# Contêineres: configuração local (campanhas, senhas do proxy). Só os modelos são versionados.
+config/*
+!config/LEIA-ME.md
+!config/nginx-auth/
+config/nginx-auth/*
+!config/nginx-auth/auth.conf.exemplo
+
+# Segredos e certificados (nunca versionar)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+htpasswd

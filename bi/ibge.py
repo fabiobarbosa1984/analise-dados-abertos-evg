@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rede  # noqa: E402
 from config import DIR_IBGE as DIR  # noqa: E402
 from config import offline
 
@@ -30,9 +30,7 @@ API = "https://servicodados.ibge.gov.br/api"
 def _get(url: str, tentativas: int = 4) -> bytes:
     for t in range(1, tentativas + 1):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "bi-evg-local/1.0"})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return r.read()
+            return rede.ler(url, limite=200 * rede.MB, timeout=180)
         except Exception:  # noqa: BLE001
             if t == tentativas:
                 raise

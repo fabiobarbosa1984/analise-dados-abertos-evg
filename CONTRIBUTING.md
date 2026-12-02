@@ -18,14 +18,22 @@ Para desenvolver o painel com dados reais, rode `python bi/atualizar.py` uma vez
 
 1. Abra uma *issue* descrevendo o problema ou a proposta (use os modelos).
 2. Crie um *branch* a partir de `main`, faça commits pequenos e descritivos.
-3. Garanta `python -m pytest` verde e `python -m ruff check bi tests` sem erros.
+3. Garanta `python -m pytest` verde, `python -m ruff check bi tests scripts` sem erros e nenhum alerta novo
+   em `python -m bandit -c pyproject.toml -r bi scripts` (ver a triagem em `docs/SEGURANCA.md`). Se mexer em
+   dependências, regere `docker/requirements.lock` e rode `python -m pip_audit -r docker/requirements.lock`.
 4. Abra o *pull request* explicando o quê e o porquê; inclua capturas de tela quando mudar o painel.
 
 ## Convenções
 
 - **Idioma:** código, comentários, documentação e interface em **português do Brasil**.
 - **Documentação:** todo módulo, página e função pública tem docstring. Explique o *porquê*, não o óbvio.
-- **SQL:** valores vindos do usuário entram sempre como parâmetros `?` (veja `nucleo.Filtros`).
+- **SQL:** valores vindos do usuário entram sempre como parâmetros `?` (veja `nucleo.Filtros`). Nomes de
+  coluna ou tabela variáveis só de listas fixas. Conexões ao banco no painel só por `nc.q`/`nc.q1` ou
+  `seguranca.conectar_leitura` (nunca `duckdb.connect` direto).
+- **Segurança da saída:** CSV para download só por `nc.csv_download`; texto vindo de dados ou do usuário dentro de
+  `st.markdown`/`caption` passa por `nc.md`; campos de texto com `max_chars`.
+- **Rede:** downloads só por `bi/rede.py` (HTTPS, `.gov.br`, teto de tamanho). Arquivo com dados pessoais é
+  agregado e apagado na mesma execução.
 - **Gráficos:** use `nc.grafico(..., key="...")` e cadastre o texto do botão *Como ler* em
   `bi/explicacoes.py` com a mesma chave (o teste `test_todo_grafico_tem_explicacao` cobra isso).
   Siga o padrão: o que mostra, como é calculado, como interpretar (e cuidados).

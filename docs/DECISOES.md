@@ -3,6 +3,23 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.7.0 · Contêineres e endurecimento (02/12/2026)
+
+- **Painel completo, sem "modo público"**: a Consulta SQL e o cadastro de campanhas continuam disponíveis para
+  quem acessa (decisão do gestor). Em troca, a SQL livre ganhou conexão blindada e tetos (SEGURANCA.md §4.1), e o
+  acesso deve ser controlado na borda (autenticação + HTTPS) quando o painel sair da máquina local.
+- **Porta só em `127.0.0.1` por padrão**, no contêiner e no uso local: expor à rede é uma decisão explícita
+  (`BI_EVG_ENDERECO`).
+- **Três contêineres** em vez de um: só o atualizador tem internet; o painel não tem rota para fora e lê a base
+  somente leitura. O agendador é um laço em Python (sem cron na imagem, que roda sem root).
+- **Dependências por *hash* e imagens por *digest***: atualizar é um passo deliberado e mensal (CONTAINER.md).
+- **B608 do bandit não foi silenciado** na configuração: os 106 alertas de confiança baixa foram auditados e a
+  explicação está em SEGURANCA.md §7, para a revisão ver tudo.
+- **CSP com `'unsafe-inline'` e `'unsafe-eval'`**: exigência do Streamlit e do Vega; compensada por
+  `connect-src 'self'` e nenhum recurso de terceiros.
+- **Fontes locais**: Georama (OFL) em `bi/static/fontes`; corpo na Source Sans embutida. Para voltar à aparência
+  anterior bastaria o Google Fonts, mas isso reabriria requisição a terceiros e exigiria afrouxar a CSP.
+
 ## v1.6.0 · PDF do conteudista (01/12/2026)
 
 - **reportlab desenhando em vetor** (não print do navegador nem PNG do Altair): o arquivo sai nítido, com ~50 KB, e

@@ -2,3 +2,5 @@
 pytest>=8
 vl-convert-python>=1.6   # renderiza os gráficos nos testes (pega erros do Vega que só apareceriam no navegador)
 ruff>=0.6
+bandit>=1.8              # análise estática de segurança (docs/SEGURANCA.md)
+pip-audit>=2.7           # vulnerabilidades conhecidas nas dependências

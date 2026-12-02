@@ -157,7 +157,7 @@ with st.container(border=True):
                                 "yoy": st.column_config.NumberColumn("YoY (servidores)", format="percent"),
                                 "tx_conc": st.column_config.NumberColumn("Conclusão", format="percent")})
     nc.explicar("es_ranking")
-    st.download_button("Baixar (CSV)", vis.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+    st.download_button("Baixar (CSV)", nc.csv_download(vis),
                        f"esplanada_orgaos_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv", icon=":material/download:")
     if len(acima):
         st.caption(":material/warning: Com mais servidores matriculados do que servidores no SIAPE (ficam fora dos "

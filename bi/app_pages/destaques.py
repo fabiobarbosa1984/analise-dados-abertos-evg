@@ -320,8 +320,7 @@ with st.expander("Todos os itens (tabela completa)"):
     cols = ["nome", "status", "rec", "esperado", "var_media", "var_ano", "z", "tendencia"]
     st.dataframe(todas[cols], hide_index=True, column_config={**COLS, "status": "Situação"}, alt="Tabela completa",
                  key="dq_todas")
-    st.download_button("Baixar CSV", todas.drop(columns=["tendencia"]).to_csv(index=False, sep=";", decimal=",")
-                       .encode("utf-8-sig"), f"destaques_{dim.lower()}_{ref:%Y%m%d}.csv", icon=":material/download:")
+    st.download_button("Baixar CSV", nc.csv_download(todas.drop(columns=["tendencia"])), f"destaques_{dim.lower()}_{ref:%Y%m%d}.csv", icon=":material/download:")
 
 with st.expander("Como os destaques são calculados"):
     st.markdown(f"""

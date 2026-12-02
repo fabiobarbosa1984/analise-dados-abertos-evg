@@ -35,16 +35,37 @@ flowchart LR
    base nova = cache novo.
 4. **Consultas direto na tabela detalhada.** O DuckDB responde agregações sobre 25 milhões de linhas em
    frações de segundo, o que permite combinar livremente todos os filtros sem tabelas pré-agregadas.
-5. **SQL parametrizado.** Valores escolhidos pelo usuário entram sempre como parâmetros `?`, nunca
-   concatenados (`nucleo.Filtros`). A página de SQL livre usa conexão `read_only`.
+5. **SQL parametrizado e conexões blindadas.** Valores escolhidos pelo usuário entram sempre como parâmetros
+   `?`, nunca concatenados (`nucleo.Filtros`). Toda conexão do painel é somente leitura e sem acesso externo
+   (`seguranca.conectar_leitura`); a SQL livre tem ainda tetos de tempo, linhas, memória e concorrência.
+   Detalhes em [SEGURANCA.md](SEGURANCA.md).
 6. **Configuração por ambiente.** `bi/config.py` centraliza caminhos (`BI_EVG_DADOS`) e o modo offline
-   (`BI_EVG_OFFLINE`), o que permite rodar tudo sobre dados sintéticos nos testes.
+   (`BI_EVG_OFFLINE`), o que permite rodar tudo sobre dados sintéticos nos testes e no contêiner.
+7. **Dados baixados são não confiáveis.** Só HTTPS e `.gov.br` (`bi/rede.py`), tetos de tamanho, leitura só
+   pelo DuckDB e textos escapados antes de exibir.
+
+## Implantação
+
+Uso local: um processo Streamlit em `127.0.0.1:8501` e a tarefa agendada do sistema operacional. Uso
+compartilhado: três contêineres ([CONTAINER.md](CONTAINER.md)):
+
+```mermaid
+flowchart LR
+    N[Navegador] -->|8080| P[proxy nginx]
+    P -->|rede interna, sem internet| S[painel]
+    S -->|somente leitura| D[(data/)]
+    A[atualizador] -->|HTTPS .gov.br| F[fontes públicas]
+    A -->|troca atômica| D
+```
 
 ## Módulos
 
 | Arquivo | Responsabilidade |
 |---|---|
 | `bi/config.py` | Caminhos e modo de operação (variáveis de ambiente) |
+| `bi/seguranca.py` | Conexões somente leitura e sem acesso externo, validação e execução da SQL livre, CSV sem fórmulas, limpeza e escape de textos (puro, testado) |
+| `bi/rede.py` | Downloads: validação de URL (HTTPS, `.gov.br`), redirecionamentos, tetos de tamanho, extração segura de ZIP |
+| `bi/agendador.py` | Carga diária no contêiner (laço com horário configurável; primeira carga se não houver base) |
 | `bi/atualizar.py` | Pipeline: localizar, baixar, extrair, carregar, enriquecer, catálogo, histórico, troca atômica |
 | `bi/ibge.py` | Coleta e cache dos dados do IBGE |
 | `bi/catalogo.py` | Coleta do catálogo de cursos (CSV + API paginada) |
@@ -58,7 +79,8 @@ flowchart LR
 | `bi/atencao.py` | Verificações da página Pontos de atenção (uma função por ponto, resultado padronizado) |
 | `bi/relatorio_conteudista.py` | PDF de uma página do conteudista (reportlab, tudo em vetor; puro, recebe os números prontos) |
 | `bi/analise_curso.py` | Cálculos puros da Análise de curso e do gráfico dos 10 maiores (sazonalidade, picos, extremos, séries) |
-| `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) |
+| `.streamlit/config.toml` | Tema (cores e fontes da Escola Virtual.Gov, paleta de gráficos validada) e opções de segurança do servidor |
+| `Dockerfile`, `compose.yaml`, `docker/` | Imagem, serviços, configuração do proxy e *lock* de dependências com *hash* |
 | `tests/` | Testes automatizados com dados sintéticos |
 
 ## Gráficos e mapas

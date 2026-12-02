@@ -21,7 +21,6 @@ import datetime as dt
 import shutil
 import sys
 import time
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -29,12 +28,15 @@ import duckdb
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rede  # noqa: E402
 from config import DADOS, offline  # noqa: E402
 
 DIR = DADOS / "inep"
 ARQ = DIR / "acesso_digital_municipios.csv"
 URL = "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_{ano}.zip"
 VALIDADE_DIAS = 180
+#: Tetos de tamanho (o ZIP real tem ~30 MB e o CSV de escolas ~200 MB).
+LIMITE_ZIP, LIMITE_CSV = 2 * 1024**3, 4 * 1024**3
 FAIXAS = ["1. Muito baixo", "2. Baixo", "3. Médio", "4. Alto", "5. Muito alto"]
 
 SQL_AGREGAR = """
@@ -77,9 +79,7 @@ def agregar(arq_csv: Path, ano: int) -> pd.DataFrame:
 
 
 def _baixar(url: str, destino: Path) -> None:
-    req = urllib.request.Request(url, headers={"User-Agent": "bi-evg-local/1.0"})
-    with urllib.request.urlopen(req, timeout=600) as r, open(destino, "wb") as f:
-        shutil.copyfileobj(r, f)
+    rede.baixar(url, destino, limite=LIMITE_ZIP, timeout=600)
 
 
 def atualizar(forcar: bool = False, log=print) -> bool:
@@ -90,7 +90,8 @@ def atualizar(forcar: bool = False, log=print) -> bool:
     if not forcar and ARQ.exists() and time.time() - ARQ.stat().st_mtime < VALIDADE_DIAS * 86400:
         return False
     tmp = DIR / "tmp"
-    tmp.mkdir(exist_ok=True)
+    shutil.rmtree(tmp, ignore_errors=True)          # sobra de uma execução interrompida
+    tmp.mkdir()
     try:
         for ano in range(dt.date.today().year - 1, dt.date.today().year - 4, -1):
             zip_ = tmp / f"censo_escolar_{ano}.zip"
@@ -106,8 +107,7 @@ def atualizar(forcar: bool = False, log=print) -> bool:
                 if nome is None:
                     raise RuntimeError(f"CSV de escolas não encontrado no Censo Escolar {ano}")
                 csv = tmp / f"escolas_{ano}.csv"
-                with z.open(nome) as src, open(csv, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
+            rede.extrair_membro(zip_, nome, csv, LIMITE_CSV)
             df = agregar(csv, ano)
             if len(df) < 5000:
                 raise RuntimeError(f"Censo Escolar {ano}: só {len(df)} municípios agregados")

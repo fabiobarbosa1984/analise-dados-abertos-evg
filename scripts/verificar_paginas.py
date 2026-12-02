@@ -50,14 +50,16 @@ def abrir(pagina: str, filtros: dict) -> tuple[AppTest, float]:
     t0 = time.time()
     at.switch_page(f"app_pages/{pagina}.py").run()
     for chave, valor in filtros.items():
+        tentativas = []
         for tipo in ("selectbox", "multiselect", "button_group"):
             try:
                 getattr(at, tipo)(key=chave).set_value(valor)
                 break
-            except Exception:  # noqa: BLE001 - o AppTest acusa erro quando o tipo não corresponde
-                continue
+            except Exception as e:  # noqa: BLE001 - o AppTest acusa erro quando o tipo não corresponde
+                tentativas.append(f"{tipo}: {type(e).__name__}")
         else:
-            raise SystemExit(f"filtro não aplicado: {chave}={valor!r} (chave ou valor inexistente)")
+            raise SystemExit(f"filtro não aplicado: {chave}={valor!r} (chave ou valor inexistente; "
+                             f"{'; '.join(tentativas)})")
         at.run()
     return at, time.time() - t0
 

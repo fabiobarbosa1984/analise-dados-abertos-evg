@@ -20,8 +20,11 @@ As funções puras (sem Streamlit) ficam no topo de cada seção e são cobertas
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
+import os
+import threading
 from dataclasses import dataclass, field
 from io import StringIO
 
@@ -31,6 +34,7 @@ import pandas as pd
 import streamlit as st
 
 import explicacoes
+import seguranca as seg
 from config import ARQ_CAMPANHAS, ASSETS, DB, DIR_IBGE, RAIZ  # noqa: F401  (reexportados para as páginas)
 
 # Cores semânticas. A paleta categórica completa (validada para daltonismo) está em .streamlit/config.toml.
@@ -53,9 +57,9 @@ def versao_db() -> float:
 
 @st.cache_data(show_spinner=False, max_entries=500)
 def _q(sql: str, params: tuple, versao: float) -> pd.DataFrame:
-    # Conexão curta e somente-leitura: o painel nunca segura a base, então a atualização diária
-    # consegue substituir o arquivo mesmo com o painel aberto.
-    with duckdb.connect(str(DB), read_only=True) as con:
+    # Conexão curta, somente leitura e sem acesso externo (seguranca.CONFIG_LEITURA): o painel nunca segura a
+    # base, então a atualização diária consegue substituir o arquivo mesmo com o painel aberto.
+    with seg.conectar_leitura(DB) as con:
         return con.execute(sql, list(params)).df()
 
 
@@ -72,7 +76,7 @@ def q1(sql: str, params: list | tuple = ()) -> pd.Series:
 @st.cache_data(show_spinner=False)
 def info_base(versao: float) -> dict:
     """Metadados da carga atual: datas-limite, anos disponíveis e último dia completo."""
-    with duckdb.connect(str(DB), read_only=True) as con:
+    with seg.conectar_leitura(DB) as con:
         carga = con.execute("SELECT * FROM historico_cargas ORDER BY carregado_em DESC LIMIT 1").df().iloc[0]
         lim = con.execute("SELECT min(dia_matricula), max(dt_matricula) FROM matriculas").fetchone()
         anos = [r[0] for r in con.execute(
@@ -104,15 +108,15 @@ def opcoes(coluna: str, versao: float) -> list:
     """Valores distintos de uma coluna de ``matriculas``, do mais ao menos frequente (lista de permissão)."""
     if coluna not in _COLUNAS_OPCOES:
         raise ValueError(f"coluna não permitida: {coluna}")
-    with duckdb.connect(str(DB), read_only=True) as con:
-        return [r[0] for r in con.execute(
-            f"SELECT {coluna} FROM matriculas WHERE {coluna} IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC").fetchall()]
+    with seg.conectar_leitura(DB) as con:
+        sql = f"SELECT {coluna} FROM matriculas WHERE {coluna} IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC"  # nosec B608  # coluna validada pela lista acima
+        return [r[0] for r in con.execute(sql).fetchall()]          # (coluna validada pela lista acima)
 
 
 @st.cache_data(show_spinner=False)
 def eixos_tematicos(versao: float) -> list[str]:
     """Eixos temáticos do catálogo de cursos (um curso pode ter vários)."""
-    with duckdb.connect(str(DB), read_only=True) as con:
+    with seg.conectar_leitura(DB) as con:
         if not _tem_tabela(con, "catalogo"):
             return []
         return [r[0] for r in con.execute(
@@ -122,9 +126,9 @@ def eixos_tematicos(versao: float) -> list[str]:
 @st.cache_data(show_spinner=False)
 def cursos(versao: float) -> pd.DataFrame:
     """Um registro por curso, com os dados do catálogo quando disponíveis (visão ``cursos_completo``)."""
-    with duckdb.connect(str(DB), read_only=True) as con:
+    with seg.conectar_leitura(DB) as con:
         origem = "cursos_completo" if _tem_tabela(con, "cursos_completo") else "dim_curso"
-        return con.execute(f"SELECT * FROM {origem} ORDER BY total_matriculas DESC").df()
+        return con.execute(f"SELECT * FROM {origem} ORDER BY total_matriculas DESC").df()  # nosec B608  # nome fixo
 
 
 def _tem_tabela(con: duckdb.DuckDBPyConnection, nome: str) -> bool:
@@ -356,7 +360,7 @@ def filtros() -> Filtros:
 
 def cabecalho_filtros(f: Filtros) -> None:
     """Linha discreta no topo da página com o resumo dos filtros ativos."""
-    st.caption(f":material/filter_alt: {f.descricao()}")
+    st.caption(f":material/filter_alt: {md(f.descricao())}")
 
 
 # ============================================================================ indicadores
@@ -724,7 +728,7 @@ def bloco_comparacoes(f: Filtros, key: str, extra: str | None = None, extra_para
     """
     ultimo = info()["ultimo_dia"]
     with st.container(border=True):
-        st.subheader(titulo)
+        st.subheader(md(titulo))
         c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
         metrica = c1.segmented_control("Indicador", list(METRICAS_COMPARACAO), default="Matrículas",
                                        key=f"{key}_cmp_metrica", required=True)
@@ -1040,8 +1044,23 @@ def teto_extremo(valores: pd.Series, fator: float = 1.6) -> float | None:
     return None
 
 
+# ============================================================================ exportação e textos
+def csv_download(df: pd.DataFrame, decimal: str = ",") -> bytes:
+    """Bytes de um CSV para download (``;``, UTF-8 com BOM), protegido contra injeção de fórmula."""
+    return seg.csv_seguro(df, decimal=decimal)
+
+
+def md(texto) -> str:
+    """Texto vindo dos dados ou do usuário, escapado para ``st.markdown``/``caption`` (sem links/imagens)."""
+    return seg.escapar_markdown(texto)
+
+
 # ============================================================================ campanhas
 COLUNAS_CAMPANHA = ["nome", "inicio", "fim", "tipo_filtro", "valor_filtro", "descricao"]
+#: Tamanhos máximos dos campos digitados e do arquivo (o arquivo é lido a cada página).
+MAX_NOME_CAMPANHA, MAX_DESCRICAO_CAMPANHA, MAX_ALVO_CAMPANHA = 120, 300, 4000
+MAX_BYTES_CAMPANHAS, MAX_CAMPANHAS = 1_000_000, 2000
+_trava_campanhas = threading.Lock()
 
 
 def ler_campanhas(arquivo=None) -> pd.DataFrame:
@@ -1050,15 +1069,84 @@ def ler_campanhas(arquivo=None) -> pd.DataFrame:
     Linhas com datas inválidas são ignoradas.
     """
     arquivo = arquivo or ARQ_CAMPANHAS
-    if not arquivo.exists():
+    if not arquivo.exists() or arquivo.stat().st_size > MAX_BYTES_CAMPANHAS:
         return pd.DataFrame(columns=COLUNAS_CAMPANHA)
     linhas = [lin for lin in arquivo.read_text(encoding="utf-8").splitlines() if lin.strip() and not lin.startswith("#")]
     if len(linhas) <= 1:
         return pd.DataFrame(columns=COLUNAS_CAMPANHA)
-    df = pd.read_csv(StringIO("\n".join(linhas)), sep=";", dtype=str).fillna("")
+    df = pd.read_csv(StringIO("\n".join(linhas[:MAX_CAMPANHAS + 1])), sep=";", dtype=str).fillna("")
+    for col in ("nome", "valor_filtro", "descricao"):
+        if col in df:
+            df[col] = df[col].map(seg.do_arquivo)
     df["inicio"] = pd.to_datetime(df["inicio"], errors="coerce")
     df["fim"] = pd.to_datetime(df["fim"], errors="coerce")
     return df.dropna(subset=["inicio", "fim"]).reset_index(drop=True)
+
+
+def _gravar_campanhas(linhas: list[list[str]], arquivo) -> None:
+    """Regrava o arquivo inteiro de forma atômica (arquivo temporário + troca), sem deixar um CSV pela metade."""
+    tmp = arquivo.with_name(f".{arquivo.name}.{os.getpid()}.tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as arq:
+        csv.writer(arq, delimiter=";", lineterminator="\n").writerows(linhas)
+    os.replace(tmp, arquivo)
+
+
+def _linhas_campanhas(arquivo) -> list[list[str]]:
+    """Linhas do arquivo (comentários ``#`` preservados como linha de um campo só)."""
+    if not arquivo.exists():
+        return [COLUNAS_CAMPANHA]
+    if arquivo.stat().st_size > MAX_BYTES_CAMPANHAS:
+        raise ValueError("campanhas.csv passou do tamanho máximo; arquive campanhas antigas.")
+    texto = arquivo.read_text(encoding="utf-8")
+    linhas = [[lin] if lin.startswith("#") else next(csv.reader([lin], delimiter=";"))
+              for lin in texto.splitlines() if lin.strip()]
+    return linhas or [COLUNAS_CAMPANHA]
+
+
+def salvar_campanha(nome: str, inicio: dt.date, fim: dt.date, tipo: str, valores: list[str], descricao: str = "",
+                    arquivo=None) -> dict:
+    """
+    Acrescenta uma campanha ao arquivo. Os textos são limpos (sem controles/quebras, tamanho máximo) e
+    protegidos contra fórmula de planilha; a gravação é atômica e serializada entre sessões.
+    """
+    arquivo = arquivo or ARQ_CAMPANHAS
+    nome = seg.texto_limpo(nome, MAX_NOME_CAMPANHA)
+    if not nome:
+        raise ValueError("Dê um nome à campanha.")
+    if fim < inicio:
+        raise ValueError("O fim da campanha é anterior ao início.")
+    tipo = tipo_campanha(tipo)
+    alvos = [seg.texto_limpo(v.replace(SEPARADOR_ALVOS, "/"), 300) for v in valores if seg.texto_limpo(v, 300)]
+    alvo_txt = f" {SEPARADOR_ALVOS} ".join(alvos)[:MAX_ALVO_CAMPANHA] if tipo != "todos" else ""
+    registro = {"nome": nome, "inicio": inicio.isoformat(), "fim": fim.isoformat(), "tipo_filtro": tipo,
+                "valor_filtro": alvo_txt, "descricao": seg.texto_limpo(descricao, MAX_DESCRICAO_CAMPANHA)}
+    with _trava_campanhas:
+        linhas = _linhas_campanhas(arquivo)
+        if sum(1 for lin in linhas if not lin[0].startswith("#")) > MAX_CAMPANHAS:
+            raise ValueError(f"Limite de {MAX_CAMPANHAS} campanhas atingido.")
+        linhas.append([seg.para_arquivo(registro[c]) for c in COLUNAS_CAMPANHA])
+        _gravar_campanhas(linhas, arquivo)
+    return registro
+
+
+def excluir_campanha(campanha: pd.Series | dict, arquivo=None) -> bool:
+    """Remove a primeira linha idêntica à campanha (todos os campos). Devolve ``True`` se removeu."""
+    arquivo = arquivo or ARQ_CAMPANHAS
+    alvo = [str(campanha["nome"]), pd.Timestamp(campanha["inicio"]).date().isoformat(),
+            pd.Timestamp(campanha["fim"]).date().isoformat(), str(campanha.get("tipo_filtro", "") or ""),
+            str(campanha.get("valor_filtro", "") or ""), str(campanha.get("descricao", "") or "")]
+    with _trava_campanhas:
+        linhas = _linhas_campanhas(arquivo)
+        for i, lin in enumerate(linhas):
+            if lin[0].startswith("#") or lin == COLUNAS_CAMPANHA:
+                continue
+            campos = [seg.do_arquivo(c) for c in lin] + [""] * (len(COLUNAS_CAMPANHA) - len(lin))
+            datas = [str(pd.to_datetime(x, errors="coerce").date()) if x else "" for x in campos[1:3]]
+            if [campos[0], *datas, *campos[3:6]] == alvo:
+                del linhas[i]
+                _gravar_campanhas(linhas, arquivo)
+                return True
+    return False
 
 
 #: Separador de vários alvos numa campanha (ex.: ``Curso A | Curso B``).

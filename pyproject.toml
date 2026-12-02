@@ -1,6 +1,6 @@
 [project]
 name = "bi-evg"
-version = "1.6.0"
+version = "1.7.0"
 description = "BI local dos dados abertos de matrículas da Escola Virtual.Gov, cruzados com o IBGE e o catálogo oficial de cursos."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "vl-convert-python>=1.6", "ruff>=0.6"]
+dev = ["pytest>=8", "vl-convert-python>=1.6", "ruff>=0.6", "bandit>=1.8", "pip-audit>=2.7"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -24,6 +24,13 @@ filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore:.*ScriptRunContext.*",
 ]
+
+[tool.bandit]
+# Varredura estática: .venv/Scripts/python.exe -m bandit -c pyproject.toml -r bi scripts
+# Os alertas B608 (SQL montado com f-string, confiança baixa) foram auditados um a um: só entram no texto do SQL
+# constantes do código e fragmentos escolhidos de dicionários fixos; valores do usuário vão sempre como parâmetro ?.
+# Ver docs/SEGURANCA.md ("Triagem da análise estática"). Não silenciamos o B608 de propósito, para a revisão ver tudo.
+exclude_dirs = ["tests", ".venv", "data"]
 
 [tool.ruff]
 line-length = 130

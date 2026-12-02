@@ -173,8 +173,7 @@ with st.container(border=True):
             **pct_col,
         })
     nc.explicar("ct_ranking")
-    st.download_button("Baixar ranking (CSV)", vis.drop(columns=["tendencia", "rotulo"]).to_csv(index=False, sep=";", decimal=",")
-                       .encode("utf-8-sig"), f"conteudistas_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv",
+    st.download_button("Baixar ranking (CSV)", nc.csv_download(vis.drop(columns=["tendencia", "rotulo"])), f"conteudistas_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv",
                        icon=":material/download:")
 
 # ----------------------------------------------------------------------------- volume e crescimento

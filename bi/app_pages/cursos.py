@@ -139,8 +139,7 @@ with st.container(border=True):
             "url": st.column_config.LinkColumn("Página", display_text="abrir"),
         })
     nc.explicar("cr_tabela")
-    st.download_button("Baixar ranking (CSV)", vis.drop(columns=["tendencia"]).to_csv(index=False, sep=";", decimal=",")
-                       .encode("utf-8-sig"), f"ranking_cursos_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv",
+    st.download_button("Baixar ranking (CSV)", nc.csv_download(vis.drop(columns=["tendencia"])), f"ranking_cursos_{f.inicio:%Y%m%d}_{f.fim:%Y%m%d}.csv",
                        icon=":material/download:")
 
 with st.container(border=True):

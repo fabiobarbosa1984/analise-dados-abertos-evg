@@ -1,0 +1,12 @@
+# Entrada do arquivo travado (docker/requirements.lock), gerado com:
+#   docker run --rm -v "${PWD}:/src" -w /src python:3.14-slim-trixie sh -c \
+#     "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras -o docker/requirements.lock docker/requirements.in"
+# As versões abaixo são as testadas no ambiente de desenvolvimento; as demais vêm do requirements.txt.
+-r ../requirements.txt
+streamlit==1.67.0
+altair==6.3.0
+duckdb==2.0.1
+reportlab==5.1.3
+pandas==3.1.1
+numpy==2.5.5
+pyarrow==26.0.1

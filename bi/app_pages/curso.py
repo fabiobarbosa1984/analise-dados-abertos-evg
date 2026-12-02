@@ -66,7 +66,7 @@ if not tot.mat:
     st.stop()
 
 # ----------------------------------------------------------------------------- ficha
-st.markdown(f"### {dc.nome_curso}")
+st.markdown(f"### {nc.md(dc.nome_curso)}")
 selos = []
 if isinstance(dc.tematica, str):
     selos.append(f":blue-badge[:material/category: {dc.tematica}]")
@@ -111,11 +111,11 @@ with st.grid(5, gap="small"):
 if com_catalogo and bool(dc.get("no_catalogo")):
     with st.expander("Ficha do curso no catálogo oficial", icon=":material/menu_book:"):
         c1, c2 = st.columns([3, 1])
-        c1.markdown(f"**Eixos temáticos:** {dc.eixos or '—'}  \n**Competência:** {dc.competencia or '—'}  \n"
-                    f"**Público-alvo:** {dc.publico_alvo or '—'}")
+        c1.markdown(f"**Eixos temáticos:** {nc.md(dc.eixos or '—')}  \n**Competência:** {nc.md(dc.competencia or '—')}"
+                    f"  \n**Público-alvo:** {nc.md(dc.publico_alvo or '—')}")
         if isinstance(dc.apresentacao, str):
-            c1.markdown(dc.apresentacao)
-        if isinstance(dc.url, str):
+            c1.markdown(nc.md(dc.apresentacao))
+        if isinstance(dc.url, str) and dc.url.startswith("https://www.escolavirtual.gov.br/"):
             c2.link_button("Abrir na Escola Virtual", dc.url, icon=":material/open_in_new:", width="stretch")
         detalhes = [f"**Turmas:** {nc.n(tot.turmas)}"]
         if isinstance(dc.get("certificador"), str):

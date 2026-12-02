@@ -3,7 +3,6 @@ Efeito de campanhas: cadastro (campanhas.csv) e análise de uma campanha pelo m�
 (esperado por dia da semana, teste placebo e participação no total da plataforma).
 Cada widget tem ``key`` própria: sem isso, seletores com o mesmo rótulo colidiam (StreamlitDuplicateElementId).
 """
-import csv
 import datetime as dt
 
 import altair as alt
@@ -59,24 +58,21 @@ with st.container(border=True):
         tipo = nc.tipo_campanha(cp.tipo_filtro)
         valores = nc.valores_campanha(cp.valor_filtro)
         if c2.button("Excluir", icon=":material/delete:", key="cp_excluir", width="stretch"):
-            linhas = nc.ARQ_CAMPANHAS.read_text(encoding="utf-8").splitlines()
-            alvo = f"{cp.nome};"
-            restantes, removida = [], False
-            for linha in linhas:
-                if not removida and linha.startswith(alvo):
-                    removida = True
-                    continue
-                restantes.append(linha)
-            nc.ARQ_CAMPANHAS.write_text("\n".join(restantes) + "\n", encoding="utf-8")
-            st.toast(f"Campanha \"{cp.nome}\" excluída.", icon=":material/delete:")
+            try:
+                removida = nc.excluir_campanha(cp)
+            except (OSError, ValueError) as e:
+                st.error(f"Não foi possível excluir: {nc.md(e)}", icon=":material/error:")
+                st.stop()
+            if removida:
+                st.toast(f"Campanha \"{nc.md(cp.nome)}\" excluída.", icon=":material/delete:")
             st.rerun()
-        desc = f" · {cp.descricao}" if cp.descricao else ""
-        st.caption(f"{inicio:%d/%m/%Y} a {fim:%d/%m/%Y} · alvo: {nc.descrever_alvo(cp)}" + desc)
+        desc = f" · {nc.md(cp.descricao)}" if cp.descricao else ""
+        st.caption(f"{inicio:%d/%m/%Y} a {fim:%d/%m/%Y} · alvo: {nc.md(nc.descrever_alvo(cp))}" + desc)
     else:
         if origem == "Cadastrada":
             st.info("Nenhuma campanha cadastrada ainda. Defina uma abaixo.", icon=":material/info:")
         c = st.columns([2, 1, 1], vertical_alignment="bottom")
-        nome = c[0].text_input("Nome da campanha", "Nova campanha", key="cp_nome")
+        nome = c[0].text_input("Nome da campanha", "Nova campanha", key="cp_nome", max_chars=nc.MAX_NOME_CAMPANHA)
         inicio = c[1].date_input("Início", ultimo - dt.timedelta(days=13), min_value=inf["primeiro_dia"], max_value=ultimo,
                                  format="DD/MM/YYYY", key="cp_inicio")
         fim = c[2].date_input("Fim", ultimo, min_value=inf["primeiro_dia"], format="DD/MM/YYYY", key="cp_fim")
@@ -85,17 +81,14 @@ with st.container(border=True):
         valores = c[1].multiselect(ALVOS[tipo][0], opcoes_alvo(tipo), key=f"cp_valor_{tipo}",
                                    help="Um ou mais alvos (ex.: os cursos de uma trilha). Nos gráficos do painel, a "
                                         "campanha só aparece onde o alvo coincide.") if tipo != "todos" else []
-        descricao = st.text_input("Descrição (opcional)", key="cp_desc", placeholder="Ex.: e-mail marketing + redes sociais")
+        descricao = st.text_input("Descrição (opcional)", key="cp_desc", placeholder="Ex.: e-mail marketing + redes sociais",
+                                  max_chars=nc.MAX_DESCRICAO_CAMPANHA)
         if st.button("Salvar campanha", icon=":material/save:", key="cp_salvar", type="primary"):
-            novo = not nc.ARQ_CAMPANHAS.exists()
-            with open(nc.ARQ_CAMPANHAS, "a", encoding="utf-8", newline="") as arq:
-                wr = csv.writer(arq, delimiter=";")
-                if novo:
-                    wr.writerow(["nome", "inicio", "fim", "tipo_filtro", "valor_filtro", "descricao"])
-                wr.writerow([nome.replace(";", ","), inicio.isoformat(), fim.isoformat(), tipo,
-                             f" {nc.SEPARADOR_ALVOS} ".join(v.replace(";", ",") for v in valores),
-                             descricao.replace(";", ",")])
-            st.toast("Campanha salva em campanhas.csv.", icon=":material/check_circle:")
+            try:
+                nc.salvar_campanha(nome, inicio, fim, tipo, valores, descricao)
+                st.toast("Campanha salva em campanhas.csv.", icon=":material/check_circle:")
+            except (OSError, ValueError) as e:
+                st.error(f"Não foi possível salvar: {nc.md(e)}", icon=":material/error:")
 
     with st.expander("Parâmetros da análise"):
         p1, p2, p3 = st.columns(3)

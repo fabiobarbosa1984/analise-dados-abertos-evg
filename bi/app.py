@@ -3,7 +3,8 @@ import streamlit as st
 
 import nucleo as nc
 
-st.set_page_config(page_title="BI · Escola Virtual.Gov", page_icon=":material/school:", layout="wide")
+# ícone local: o favicon ":material/..." seria baixado do fonts.gstatic.com (requisição externa, barrada pela CSP)
+st.set_page_config(page_title="BI · Escola Virtual.Gov", page_icon=str(nc.ASSETS / "favicon.png"), layout="wide")
 
 # A barra lateral é teal escuro nos dois modos: usa o logo branco
 st.logo(str(nc.ASSETS / "logo-white.svg"), size="large", link="https://www.escolavirtual.gov.br")
