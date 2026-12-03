@@ -11,7 +11,7 @@
 #   - preparada para sistema de arquivos somente leitura (bytecode pré-compilado, HOME em /tmp);
 #   - verificação de saúde no endpoint do Streamlit.
 #
-# Build, na raiz do projeto:  docker build -f docker/Dockerfile -t bi-evg:1.9.0 .   (ou docker compose build)
+# Build, na raiz do projeto:  docker build -f docker/Dockerfile -t bi-evg:1.10.0 .   (ou docker compose build)
 
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
@@ -27,7 +27,7 @@ RUN python -m venv /opt/venv \
 # ----------------------------------------------------------------------------- imagem final
 FROM ${PYTHON_IMAGE}
 
-ARG VERSAO=1.9.0
+ARG VERSAO=1.10.0
 LABEL org.opencontainers.image.title="BI EVG" \
       org.opencontainers.image.description="Painel de matrículas da Escola Virtual.Gov (dados abertos)" \
       org.opencontainers.image.version="${VERSAO}" \

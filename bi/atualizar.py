@@ -37,7 +37,20 @@ import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # permite rodar como script: python bi/atualizar.py
 import rede  # noqa: E402
-from config import ARQ_PADRONIZACAO, CONTEUDISTA_ENAP, DADOS, DB, DB_BUILD, DIR_DOWNLOAD, DIR_LOG, DIR_TMP, ESTADO, RAIZ  # noqa: E402,F401
+from config import (  # noqa: E402,F401
+    ARQ_PADRONIZACAO,
+    ARQ_TRAVA,
+    CONTEUDISTA_ENAP,
+    DADOS,
+    DB,
+    DB_BUILD,
+    DIR_DOWNLOAD,
+    DIR_LOG,
+    DIR_TMP,
+    ESTADO,
+    RAIZ,
+)
+from trava_carga import CargaEmAndamento, Trava  # noqa: E402
 
 URL_BASE = "https://dadosaberto.evg.gov.br/"
 PADRAO_NOME = "{data}_escolavirtual_dadosabertos_matriculas_utf8.rar"
@@ -77,7 +90,10 @@ def configurar_log() -> None:
 
 
 def ler_estado() -> dict:
-    """Lê data/estado.json (ETag e data do último arquivo carregado)."""
+    """
+    Lê data/estado.json: ETag e data do último arquivo carregado (``atualizado_em``) e o momento da última
+    verificação bem-sucedida da fonte, com ou sem arquivo novo (``verificado_em``).
+    """
     if ESTADO.exists():
         return json.loads(ESTADO.read_text(encoding="utf-8"))
     return {}
@@ -673,13 +689,24 @@ def main() -> int:
                     help="atualiza só catálogo de cursos e tabelas do IBGE na base atual (rápido)")
     ap.add_argument("--reprocessar", action="store_true",
                     help="refaz o cruzamento com o IBGE e as tabelas derivadas a partir da base atual")
+    ap.add_argument("--origem", choices=["manual", "agendador", "painel"], default="manual",
+                    help="quem pediu a carga (só para o registro)")
     args = ap.parse_args()
 
     configurar_log()
     for d in (DIR_DOWNLOAD, DIR_TMP):
         d.mkdir(parents=True, exist_ok=True)
-    estado = ler_estado()
+    try:
+        with Trava(ARQ_TRAVA, args.origem):
+            log.info("Carga iniciada (origem: %s).", args.origem)
+            return _executar(args)
+    except CargaEmAndamento:
+        log.warning("Outra carga já está em andamento; esta não foi executada.")
+        return 2
 
+
+def _executar(args: argparse.Namespace) -> int:
+    estado = ler_estado()
     try:
         if args.referencias:
             atualizar_referencias()
@@ -699,6 +726,8 @@ def main() -> int:
             if not args.forcar and etag and estado.get("etag") == etag and DB.exists():
                 log.info("Arquivo %s já carregado (mesmo ETag). Atualizando só o catálogo de cursos.", data)
                 atualizar_referencias()
+                estado["verificado_em"] = dt.datetime.now().isoformat(timespec="seconds")
+                salvar_estado(estado)
                 return 0
             arquivo = DIR_DOWNLOAD / PADRAO_NOME.format(data=data)
             baixar(url, arquivo, int(cab["content-length"]))
@@ -710,7 +739,8 @@ def main() -> int:
             csv.unlink(missing_ok=True)
             shutil.rmtree(DIR_TMP / "duckdb_spill", ignore_errors=True)
 
-        estado.update({"data_arquivo": data, "etag": etag, "atualizado_em": dt.datetime.now().isoformat(timespec="seconds")})
+        agora = dt.datetime.now().isoformat(timespec="seconds")
+        estado.update({"data_arquivo": data, "etag": etag, "atualizado_em": agora, "verificado_em": agora})
         salvar_estado(estado)
         limpar_downloads_antigos()
         log.info("Atualização concluída com sucesso.")

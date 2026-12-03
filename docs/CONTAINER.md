@@ -12,12 +12,12 @@ navegador ──► porta 8501 ──► contêiner bi-evg (UID 10001, sistema d
                               ├─ proteção HTTP: cabeçalhos de segurança, limites por IP, senha opcional
                               ├─ painel Streamlit ──► /dados/evg.duckdb (só leitura)  ──► pasta data/
                               │                   └─► /config/campanhas.csv           ──► pasta config/
-                              └─ agendador: carga diária às 07:00 (processo filho) ──► HTTPS, só .gov.br
+                              └─ agendador: carga diária a partir das 07:00 (processo à parte) ──► HTTPS, só .gov.br
 ```
 
 | Item | Valor |
 |---|---|
-| Imagem | `bi-evg:1.9.0`, construída deste repositório (base `python:3.14-slim-trixie` fixada por *digest*) |
+| Imagem | `bi-evg:1.10.0`, construída deste repositório (base `python:3.14-slim-trixie` fixada por *digest*) |
 | Comando | `streamlit run bi/servidor.py` (painel + proteção HTTP + agendador) |
 | Porta | 8501, publicada só em `127.0.0.1` por padrão |
 | Volumes | `data/` → `/dados` (base e referências), `config/` → `/config` (campanhas e usuários) |
@@ -57,7 +57,8 @@ Defina num arquivo `.env` ao lado do `compose.yaml` (não versionado) ou no ambi
 | `BI_EVG_NOME` | `localhost` | Nome pelo qual os usuários acessam (ex.: `bi.orgao.gov.br`); vira `browser.serverAddress` |
 | `BI_EVG_PASTA_DADOS` | `./data` | Pasta da base e das referências |
 | `BI_EVG_PASTA_CONFIG` | `./config` | Pasta de `campanhas.csv` e `usuarios.txt` |
-| `BI_EVG_HORA` | `07:00` | Horário da carga diária (fuso de Brasília) |
+| `BI_EVG_HORA` | `07:00` | Horário a partir do qual a carga diária roda (fuso de Brasília) |
+| `BI_EVG_CARGA_PELO_PAINEL` | `1` | `0` tira o botão **Atualizar agora** da página Sobre os dados |
 | `BI_EVG_MEMORIA` | `5GB` | Memória do DuckDB na carga |
 | `FORWARDED_ALLOW_IPS` | — | IP do proxy corporativo, se houver, para os limites por IP valerem por usuário |
 
@@ -114,7 +115,7 @@ Escolha uma das opções:
 |---|---|
 | Estado e saúde | `docker compose ps` |
 | *Logs* (painel, carga, recusas da proteção HTTP) | `docker compose logs -f` |
-| Carga agora, fora do horário | `docker compose exec bi-evg python bi/atualizar.py` |
+| Carga agora, fora do horário | botão **Atualizar agora** (Sobre os dados) ou `docker compose exec bi-evg python bi/atualizar.py` |
 | Refazer colunas sem baixar | `docker compose exec bi-evg python bi/atualizar.py --reprocessar` |
 | Parar / iniciar | `docker compose stop` / `docker compose start` |
 | Remover o contêiner (dados ficam em `data/` e `config/`) | `docker compose down` |
@@ -157,12 +158,12 @@ Recomenda-se, **mensalmente**:
 
    ```bash
    python -m pip_audit --strict --require-hashes -r docker/requirements.lock
-   docker compose build --no-cache && trivy image --severity HIGH,CRITICAL bi-evg:1.9.0
+   docker compose build --no-cache && trivy image --severity HIGH,CRITICAL bi-evg:1.10.0
    python -m pytest -q
    docker compose up -d
    ```
 
-**Inventário de software (SBOM):** `docker scout sbom bi-evg:1.9.0` ou `syft bi-evg:1.9.0 -o spdx-json`.
+**Inventário de software (SBOM):** `docker scout sbom bi-evg:1.10.0` ou `syft bi-evg:1.10.0 -o spdx-json`.
 
 ## Solução de problemas
 
@@ -170,7 +171,10 @@ Recomenda-se, **mensalmente**:
 |---|---|
 | `Permission denied` em `/dados` ou `/config` (Linux) | Posse das pastas: ver [Permissões](#permissões-das-pastas-linux) |
 | Contêiner reiniciado durante a carga (`OOMKilled`) | Aumente `mem_limit` ou reduza `BI_EVG_MEMORIA` |
+| Carga falha com "Cannot allocate memory" no Docker Desktop | A máquina virtual do Docker Desktop fica, por padrão, com metade da RAM (ex.: ~7,6 GB num computador de 16 GB), menos que os 10 GB do `mem_limit`. Ponha `BI_EVG_MEMORIA=3GB` no `.env` (a carga usa mais o disco e fica um pouco mais lenta) ou aumente a memória do WSL (`memory=` em `%USERPROFILE%\.wslconfig`) |
 | "Base em uso" na carga | Outro processo abriu a base em modo escrita (ex.: uma carga rodando fora do contêiner). Rode uma carga por vez |
 | Página carrega mas fica "conectando" pelo nome do servidor | Defina `BI_EVG_NOME` com o nome usado no navegador; atrás de proxy, ele precisa encaminhar WebSocket |
 | 429 (Too Many Requests) | Limite por IP. Atrás de proxy corporativo, todos parecem o mesmo IP: defina `FORWARDED_ALLOW_IPS` |
 | Senha não é pedida depois de criar `usuarios.txt` | Reinicie o contêiner (`docker compose restart`) |
+| "Outra carga já está em andamento" (código 2) | Uma carga já está rodando (agendador, botão ou comando). Aguarde o fim (`docker compose logs -f`) |
+| A carga do dia não rodou | Veja `docker compose logs`: o agendador registra o início, o fim e o código de cada carga. Se o contêiner estava desligado, ela roda ao ligar |

@@ -3,6 +3,16 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.10.0 · Carga recuperada e botão de atualização (03/12/2026)
+
+- **"Atualizado no dia" = verificação bem-sucedida no dia**, com ou sem arquivo novo na fonte
+  (`verificado_em` em `data/estado.json`). Se a fonte ainda não publicou o arquivo do dia, a verificação conta e o
+  botão não fica liberado à toa.
+- **Intervalo de 30 minutos entre tentativas pelo botão** e de 3 horas nas repetições automáticas: uma carga que
+  falha no fim (ex.: "carga suspeita") consome ~20 minutos de máquina; repetir sem pausa sobrecarregaria o servidor.
+- **`subprocess` em vez de `multiprocessing`** para a carga: o *spawn* do `multiprocessing` reexecuta o script
+  principal, que no painel é o próprio app do Streamlit. Para reverter o botão, `BI_EVG_CARGA_PELO_PAINEL=0`.
+
 ## v1.8.1 · Raiz reorganizada e carga só no contêiner (02/12/2026)
 
 - **Carga diária só no contêiner**: a tarefa agendada do Windows foi removida para não haver duas cargas sobre a

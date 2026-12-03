@@ -27,7 +27,7 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 | **Geografia e alcance** | Mapas por UF e município, alunos por 100 mil habitantes, quintis de PIB, porte, **acesso digital dos municípios** (Censo Escolar/INEP), oportunidades por município |
 | **Pontos de atenção** | Verificações automáticas: problemas de qualidade da base (dias sem registro, campos vazios, datas incoerentes, cadastros divergentes, colisões de códigos) e oportunidades (conclusão baixa, equidade, estados e municípios com baixa penetração, quedas, retenção), com prioridade, recomendação e relatório para e-mail |
 | **Efeito de campanhas** | Linha de base por dia da semana, teste placebo e participação no total |
-| **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura (uma consulta `SELECT` por vez, até 100 mil linhas e 60 s); fontes, histórico de cargas, qualidade e dias anômalos |
+| **Consulta SQL** / **Sobre os dados** | SQL livre somente leitura (uma consulta `SELECT` por vez, até 100 mil linhas e 60 s); fontes, botão **Atualizar agora** (se os dados ainda não foram atualizados no dia), histórico de cargas, qualidade e dias anômalos |
 
 Todos os gráficos têm o botão **Como ler**, com a metodologia e a interpretação. Os filtros globais (período,
 ano, eixo, temática, conteudista, curso, região, UF, sexo, faixa etária, cor/raça, vínculo, esfera) valem
@@ -44,7 +44,7 @@ docker compose up -d --build                   # http://127.0.0.1:8501 (1ª carg
 ```
 
 Um contêiner só, endurecido (sem privilégios, somente leitura, sem *capabilities*): o painel já traz cabeçalhos de
-segurança, limites por IP e senha opcional, e faz a **carga diária às 07:00** sozinho. Roteiro completo, HTTPS e
+segurança, limites por IP e senha opcional, e faz a **carga diária a partir das 07:00** sozinho (ou ao ser ligado, se estava desligado). Roteiro completo, HTTPS e
 senha em **[docs/CONTAINER.md](docs/CONTAINER.md)**; controles e verificações em
 **[docs/SEGURANCA.md](docs/SEGURANCA.md)**.
 

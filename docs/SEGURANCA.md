@@ -1,7 +1,7 @@
 # Segurança
 
 Documento para a revisão de segurança (equipe de TI). Descreve o que o sistema protege, contra o quê, como, o que
-foi verificado e o que fica como risco residual. Versão **1.9.0**, varreduras de **02/12/2026**.
+foi verificado e o que fica como risco residual. Versão **1.10.0**, varreduras de **02/12/2026**.
 
 - [1. Resumo](#1-resumo)
 - [2. O sistema e seus fluxos](#2-o-sistema-e-seus-fluxos)
@@ -82,9 +82,10 @@ arquivo adulterado); (d) dependência de software comprometida.
 | T11 | Download falsificado ou desviado (redirecionamento para fora, HTTP, porta estranha) | c | Só `https`, porta 443, domínios terminados em `.gov.br`, sem credenciais na URL; redirecionamentos revalidados; abridor só com tratador HTTPS e verificação de certificado | `bi/rede.py` |
 | T12 | Arquivo compactado malicioso (*zip slip*, *zip bomb*, arquivo gigante) | c | Extração de um membro por nome para destino fixo; teto de tamanho declarado e real; razão de compressão máxima 200:1; checagem de espaço em disco; teto de tamanho nos downloads | `rede.extrair_membro`, `rede.baixar` |
 | T13 | Base corrompida por carga com falha | c | Base nova montada à parte e trocada atomicamente só se tudo der certo; carga com perda acima de 5% é abortada | `atualizar.py` |
-| T14 | Escalada a partir do processo do painel | a | Usuário sem privilégios, código e dependências sem permissão de escrita, sistema de arquivos somente leitura (só `/dados`, `/config` e `/tmp` graváveis), sem *capabilities*, `no-new-privileges`; o painel não executa comandos do sistema | `docker/Dockerfile`, `compose.yaml` |
+| T14 | Escalada a partir do processo do painel | a | Usuário sem privilégios, código e dependências sem permissão de escrita, sistema de arquivos somente leitura (só `/dados`, `/config` e `/tmp` graváveis), sem *capabilities*, `no-new-privileges`; o painel não executa comandos do sistema: o único processo que ele inicia é a carga (`python bi/atualizar.py`, executável e argumentos fixos, sem *shell*) | `docker/Dockerfile`, `compose.yaml` |
 | T15 | Dependência ou imagem adulterada | d | `pip install --require-hashes --only-binary`; imagem-base fixada por *digest*; ações do CI fixadas por *commit*; `pip-audit` no CI | `docker/requirements.lock`, CI |
 | T16 | Vazamento de detalhes internos em erros | b | `showErrorDetails=none` no contêiner; erros de rede respondidos com texto genérico | `docker/Dockerfile`, `protecao_http.py` |
+| T18 | Uso do botão **Atualizar agora** para sobrecarregar o servidor | a | Só libera se os dados não foram atualizados no dia, nenhuma carga está rodando e a última tentativa tem mais de 30 min; uma carga por vez (trava do sistema operacional em `data/carga.lock`, vale para qualquer origem); o clique não envia parâmetros (origem fixa); pedido registrado no log com o IP; pode ser desligado com `BI_EVG_CARGA_PELO_PAINEL=0` | `bi/agendador.py`, `bi/trava_carga.py` |
 | T17 | Exposição de dados pessoais do SIAPE | — | O arquivo bruto (nomes, CPFs mascarados) é agregado por órgão e apagado na mesma execução, também se ela falhar | `bi/siape.py` |
 
 ## 4. Controles por camada
@@ -227,7 +228,7 @@ Os erros 404 vistos no console do navegador em `/<página>/_stcore/health` e `/_
 próprio Streamlit em caminhos relativos à página; ele repete na raiz em seguida. Não indicam falha.
 
 **Não executado aqui:** varredura da imagem do sistema operacional (pacotes Debian). Recomenda-se rodar no
-ambiente da TI: `trivy image bi-evg:1.9.0` ou `docker scout cves bi-evg:1.9.0` ([§12](#12-como-repetir-as-verificações)).
+ambiente da TI: `trivy image bi-evg:1.10.0` ou `docker scout cves bi-evg:1.10.0` ([§12](#12-como-repetir-as-verificações)).
 
 ## 7. Triagem da análise estática
 
@@ -254,8 +255,10 @@ Os casos de nome de tabela ou coluna variável têm validação explícita e com
 os alertas, e esta seção explica cada grupo. O teste `test_sql_do_painel_nunca_contem_valores_do_usuario` envia
 valores maliciosos pelos filtros e confere que eles não aparecem no texto SQL.
 
-Exceção restante: `rede.py` usa `# nosec B310` (abertura de URL) porque o esquema e o domínio são validados
-antes e o abridor só tem tratador HTTPS.
+Exceções restantes: `rede.py` usa `# nosec B310` (abertura de URL) porque o esquema e o domínio são validados
+antes e o abridor só tem tratador HTTPS; `agendador.py` usa `# nosec B404` e `# nosec B603` (`subprocess`) para
+iniciar a carga: a lista de argumentos é fixa (o interpretador Python atual, o caminho de `bi/atualizar.py` e uma
+origem validada contra uma lista de três valores), sem *shell*.
 
 O `bandit` emite avisos "*nosec encountered (B608), but no failed test*" para essas linhas: é uma limitação dele
 com f-strings de várias linhas no Python 3.12+ (sem os comentários, os alertas voltam).
@@ -330,7 +333,7 @@ python -m bandit -c pyproject.toml -r bi scripts          # triagem em §7
 python -m pip_audit --strict --require-hashes -r docker/requirements.lock
 
 docker compose build
-trivy image --severity HIGH,CRITICAL bi-evg:1.9.0         # ou: docker scout cves bi-evg:1.9.0
+trivy image --severity HIGH,CRITICAL bi-evg:1.10.0         # ou: docker scout cves bi-evg:1.10.0
 docker compose up -d
 curl -sI http://127.0.0.1:8501/ | grep -iE "content-security|x-frame|nosniff|referrer"
 curl -s -o /dev/null -w "%{http_code}\n" -X DELETE http://127.0.0.1:8501/    # 405

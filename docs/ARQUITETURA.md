@@ -67,7 +67,8 @@ flowchart LR
 | `bi/config.py` | Caminhos e modo de operação (variáveis de ambiente) |
 | `bi/seguranca.py` | Conexões somente leitura e sem acesso externo, validação e execução da SQL livre, CSV sem fórmulas, limpeza e escape de textos (puro, testado) |
 | `bi/rede.py` | Downloads: validação de URL (HTTPS, `.gov.br`), redirecionamentos, tetos de tamanho, extração segura de ZIP |
-| `bi/agendador.py` | Carga diária no contêiner (laço com horário configurável numa linha de execução do painel; primeira carga se não houver base; a carga roda em processo filho) |
+| `bi/agendador.py` | Carga diária no contêiner (a partir do horário configurado, recupera dias perdidos e repete falhas; numa linha de execução do painel) e disparo pelo botão da página Sobre os dados; a carga roda em processo à parte (`python bi/atualizar.py`) |
+| `bi/trava_carga.py` | Trava do sistema operacional em `data/carga.lock`: uma carga por vez, qualquer que seja a origem |
 | `bi/servidor.py` | Entrada do contêiner: o painel como `st.App`, com a proteção HTTP e o agendador |
 | `bi/protecao_http.py` | *Middleware* ASGI: cabeçalhos de segurança, métodos, corpo máximo, limites por IP, senha opcional (puro, testado) |
 | `bi/saude.py` | Verificação de saúde do contêiner (HTTP ou HTTPS) |

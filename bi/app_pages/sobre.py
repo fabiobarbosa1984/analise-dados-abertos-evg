@@ -1,11 +1,13 @@
 """
-Sobre os dados: fontes, notas metodológicas, histórico das cargas diárias, percentual de campos vazios e
-detecção de dias anômalos (possível indisponibilidade da plataforma).
+Sobre os dados: fontes, notas metodológicas, botão para atualizar os dados (se ainda não houve atualização no
+dia), histórico das cargas diárias, percentual de campos vazios e detecção de dias anômalos (possível
+indisponibilidade da plataforma).
 """
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+import agendador
 import nucleo as nc
 
 inf = nc.info()
@@ -18,10 +20,35 @@ with st.grid(4, gap="small"):
     st.metric("Último dia completo", f"{inf['ultimo_dia']:%d/%m/%Y}", border=True, height="stretch",
               help="O arquivo é gerado de madrugada; o dia corrente fica de fora das análises de período.")
 
+
+def _disparar() -> None:
+    st.session_state["sb_disparo"] = agendador.disparar_pelo_painel(st.context.ip_address)
+
+
+@st.fragment(run_every="60s")
+def _atualizacao() -> None:
+    """Estado da atualização e botão para disparar a carga; o trecho se renova sozinho a cada minuto."""
+    pode, motivo = agendador.situacao_atual()
+    a, b = st.columns([4, 1], vertical_alignment="center")
+    a.markdown(f"**Atualização dos dados** · {motivo}")
+    b.button("Atualizar agora", key="sb_atualizar", icon=":material/sync:", disabled=not pode, width="stretch",
+             on_click=_disparar,
+             help="Baixa o arquivo mais recente dos dados abertos e recarrega a base (15 a 25 minutos). Só fica "
+                  "disponível se os dados ainda não foram atualizados hoje e nenhuma atualização está rodando.")
+    if (resultado := st.session_state.pop("sb_disparo", None)) is not None:
+        iniciou, mensagem = resultado
+        (st.success if iniciou else st.warning)(mensagem, icon=":material/info:")
+
+
+if agendador.painel_pode_disparar():
+    with st.container(border=True):
+        _atualizacao()
+
 st.markdown(f"""
 ### Fontes
 - **Matrículas**: dados abertos da Escola Virtual.Gov (`dadosaberto.evg.gov.br`), snapshot diário completo de todas
-  as matrículas. Atualizado automaticamente todos os dias às 07:00 pelo contêiner do painel.
+  as matrículas. Atualizado automaticamente todos os dias a partir das 07:00 (ou assim que o painel volta a ser
+  ligado, se estava desligado nesse horário) e, se preciso, pelo botão **Atualizar agora** acima.
 - **IBGE**: municípios e regiões (API de Localidades), população estimada **{int(ibge_uf.ap)}** (SIDRA 6579),
   Censo 2022 (SIDRA 4714 e 9605: cor ou raça), PIB municipal **{int(ibge_uf.ab)}** (SIDRA 5938) e malhas
   territoriais. Renovados a cada 90 dias.

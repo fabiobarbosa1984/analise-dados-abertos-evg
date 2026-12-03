@@ -53,7 +53,8 @@ truncados iguais, escalas) antes de dar por pronto.
   `montar_orgaos`, troca atômica da base). `bi/ibge.py`, `bi/catalogo.py`, `bi/inep.py`, `bi/siape.py`: referências.
 - `bi/seguranca.py` (conexão blindada `conectar_leitura`, SQL livre com limites, `csv_seguro`, `texto_limpo`,
   `escapar_markdown`), `bi/rede.py` (downloads só HTTPS/`.gov.br`, tetos, ZIP seguro), `bi/agendador.py` (carga
-  diária no contêiner), `bi/servidor.py` (entrada do contêiner: `st.App` com o middleware de
+  diária no contêiner, recupera dias perdidos, botão "Atualizar agora" da página Sobre), `bi/trava_carga.py` (uma
+  carga por vez), `bi/servidor.py` (entrada do contêiner: `st.App` com o middleware de
   `bi/protecao_http.py`, que faz o papel de proxy, e o agendador), `bi/saude.py` (healthcheck). Contêiner:
   `docker/Dockerfile` (+ `Dockerfile.dockerignore`), `compose.yaml` (um serviço), `docker/requirements.lock` (com hash; regerar ao mudar dependência,
   comando em `docs/CONTAINER.md`), `config/` (campanhas e `usuarios.txt`, não versionados). Segurança documentada
@@ -119,6 +120,8 @@ truncados iguais, escalas) antes de dar por pronto.
 - O painel pode estar rodando em contêiner (`docker compose ps`); ele usa a mesma `data/` e faz a carga às 07:00.
   Com ele ligado, rode cargas por `docker compose exec bi-evg ...`, não pelo `atualizar.bat` (duas cargas
   disputariam a base). Não há mais tarefa agendada no Windows: a carga diária é do contêiner.
+- A carga nunca roda por `multiprocessing` dentro do painel: o *spawn* reexecuta o script do Streamlit e falha.
+  Use `agendador.rodar_carga` (`python bi/atualizar.py` em processo à parte).
 - Gráficos com `facet` não aceitam `altura` em `nc.grafico` (defina `width`/`height` no gráfico interno).
 - DuckDB: `count(DISTINCT x)` sobre 24 milhões é caro; agrupar por `hash()` é ~10× mais rápido que por VARCHAR.
 - Dados baixados são não confiáveis: pasta própria em `data/`, lidos só pelo DuckDB. **Dados pessoais** (ex.: nomes

@@ -3,6 +3,26 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.10.0] - 2026-12-03
+
+### Corrigido
+- **A carga diária automática falhava dentro do contêiner**: o processo filho criado pelo `multiprocessing`
+  reexecutava o script do painel e saía com erro antes de começar a carga. A carga agora roda como
+  `python bi/atualizar.py` (argumentos fixos, sem *shell*).
+
+### Adicionado
+- Botão **Atualizar agora** na página **Sobre os dados**: dispara a carga pelo painel, só se os dados ainda não
+  foram atualizados no dia, nenhuma carga está rodando e a última tentativa tem mais de 30 minutos. O trecho mostra
+  o estado e se renova a cada minuto. Pode ser desligado com `BI_EVG_CARGA_PELO_PAINEL=0`.
+- **Trava de carga** (`bi/trava_carga.py`, `data/carga.lock`): uma carga por vez, venha do agendador, do botão ou
+  de um comando manual; a segunda sai com código 2.
+- Opção `--origem` em `bi/atualizar.py` (registro de quem pediu a carga) e `verificado_em` em `data/estado.json`
+  (última verificação bem-sucedida da fonte, com ou sem arquivo novo).
+
+### Alterado
+- O agendador verifica a cada 5 minutos se a carga do dia é devida: se o computador estava desligado ou suspenso
+  às 07:00, a carga roda quando ele voltar; se falhar, é tentada de novo a cada 3 horas até o fim do dia.
+
 ## [1.9.0] - 2026-12-02
 
 ### Adicionado

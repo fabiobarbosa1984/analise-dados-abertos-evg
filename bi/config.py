@@ -35,6 +35,8 @@ DIR_LOG = DADOS / "logs"
 DIR_IBGE = DADOS / "ibge"
 DIR_CATALOGO = DADOS / "catalogo"
 ESTADO = DADOS / "estado.json"
+#: Trava da carga (uma por vez, qualquer origem); ver ``trava_carga.py``.
+ARQ_TRAVA = DADOS / "carga.lock"
 
 #: Campanhas cadastradas pelo usuário (texto, separador ``;``).
 ARQ_CAMPANHAS = Path(os.environ.get("BI_EVG_CAMPANHAS", RAIZ / "config" / "campanhas.csv")).resolve()

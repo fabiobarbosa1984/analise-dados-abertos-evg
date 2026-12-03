@@ -1,6 +1,6 @@
 # Operação
 
-O modo de uso é o **contêiner** ([CONTAINER.md](CONTAINER.md)): ele serve o painel e faz a carga diária às 07:00.
+O modo de uso é o **contêiner** ([CONTAINER.md](CONTAINER.md)): ele serve o painel e faz a carga diária a partir das 07:00.
 Esta página cobre o uso **sem contêiner** (desenvolvimento, em Windows, Linux ou macOS) e os comandos da carga,
 que valem nos dois modos: no contêiner, prefixe com `docker compose exec bi-evg`, por exemplo
 `docker compose exec bi-evg python bi/atualizar.py --referencias`.
@@ -36,7 +36,18 @@ rode uma carga local ao mesmo tempo que a do contêiner, porque as duas disputar
 
 ## Carga diária
 
-No contêiner, a carga roda todo dia às 07:00 (`BI_EVG_HORA`), e logo na partida se ainda não houver base.
+No contêiner, a carga roda todo dia **a partir das 07:00** (`BI_EVG_HORA`). O agendador confere a cada 5 minutos
+se a carga do dia já foi feita; se o computador ou o contêiner estava desligado (ou suspenso) no horário, ela roda
+assim que ele voltar. Se falhar, é tentada de novo a cada 3 horas até o fim do dia. Sem base, a primeira carga
+começa na partida.
+
+Na página **Sobre os dados**, o botão **Atualizar agora** dispara a carga pelo próprio painel. Ele só fica
+disponível se os dados ainda não foram atualizados no dia, se nenhuma carga está rodando e se a última tentativa
+tem mais de 30 minutos. O pedido fica no log com o IP de quem clicou. Para tirar o botão, defina
+`BI_EVG_CARGA_PELO_PAINEL=0`.
+
+Só uma carga roda por vez, qualquer que seja a origem (agendador, botão ou comando manual): a trava
+`data/carga.lock` faz uma segunda carga sair na hora com o aviso "Outra carga já está em andamento" (código 2).
 
 O arquivo do dia costuma ser publicado por volta da meia-noite (horário de Brasília). Se ainda não saiu, a carga
 usa o mais recente dos últimos 7 dias. Se o arquivo for o mesmo da última carga (mesmo ETag), só o catálogo de
@@ -77,6 +88,7 @@ Ficam em `tabelas/` (versionadas) e valem na próxima carga ou com `--reprocessa
 | `BI_EVG_TEMP_DUCKDB` | Pasta de transbordo das consultas do painel (usada no contêiner, onde o sistema é somente leitura) |
 | `BI_EVG_HORA` | Horário da carga diária do contêiner (`bi/agendador.py`; padrão `07:00`) |
 | `BI_EVG_AGENDAR=1` | Liga o agendador dentro do painel (`bi/servidor.py`; ligado na imagem do contêiner) |
+| `BI_EVG_CARGA_PELO_PAINEL=0` | Tira o botão **Atualizar agora** da página Sobre os dados (padrão: botão presente) |
 | `BI_EVG_USUARIOS` | Arquivo de usuários e senhas do painel no contêiner (opcional; [CONTAINER.md](CONTAINER.md)) |
 
 ## Solução de problemas
