@@ -18,7 +18,7 @@ ultimo = inf["ultimo_dia"]
 v = nc.versao_db()
 
 ALVOS = {"todos": ("Plataforma inteira", None), "curso": ("Curso", "nome_curso"), "tematica": ("Temática", "tematica"),
-         "conteudista": ("Conteudista", "conteudista"), "uf": ("UF do aluno", "uf_pessoa"), "regiao": ("Região", "regiao")}
+         "conteudista": ("Parceiro Conteudista", "conteudista"), "uf": ("UF do aluno", "uf_pessoa"), "regiao": ("Região", "regiao")}
 
 
 def opcoes_alvo(tipo: str) -> list[str]:

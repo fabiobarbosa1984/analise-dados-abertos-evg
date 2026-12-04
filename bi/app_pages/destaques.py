@@ -17,7 +17,7 @@ st.caption(":material/filter_alt: Filtros aplicados exceto o período, que defin
 
 with st.container(border=True):
     c = st.columns([1.3, 1.3, 1, 1], vertical_alignment="bottom")
-    dim = c[0].segmented_control("Analisar", ["Curso", "Temática", "Conteudista", "UF"], default="Curso",
+    dim = c[0].segmented_control("Analisar", ["Curso", "Temática", "Parceiro Conteudista", "UF"], default="Curso",
                                  key="dq_dim", required=True)
     janela = c[1].segmented_control("Janela recente (dias)", [7, 14, 30, 90], default=30, key="dq_janela", required=True)
     minimo = c[2].number_input("Mínimo/semana", 1, 5000, 20 if dim == "Curso" else 50, step=5, key=f"dq_min_{dim}",
@@ -34,7 +34,7 @@ aa_ini, aa_fim = rec_ini - dt.timedelta(days=364), ref - dt.timedelta(days=364) 
 k_sem = janela / 7
 
 col = {"Curso": "cod_curso", "Temática": "coalesce(tematica, '(sem temática)')",
-       "Conteudista": "coalesce(conteudista, '(sem conteudista)')", "UF": "coalesce(uf_pessoa, '(sem UF)')"}[dim]
+       "Parceiro Conteudista": "coalesce(conteudista, '(sem conteudista)')", "UF": "coalesce(uf_pessoa, '(sem UF)')"}[dim]
 w, p = f.where(periodo=(base_ini, ref))
 dados = nc.q(f"""
 WITH m AS (SELECT {col} AS item, dia_matricula FROM matriculas {w}),

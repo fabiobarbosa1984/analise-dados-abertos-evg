@@ -25,7 +25,7 @@ paginas = {
                 help="Ranking completo de cursos com variação, posição, conclusão e perfil."),
         st.Page("app_pages/curso.py", title="Análise de curso", icon=":material/query_stats:",
                 help="Tudo sobre um curso: lançamento, evolução, picos e vales de procura, público e trajetória dos alunos."),
-        st.Page("app_pages/conteudistas.py", title="Conteudistas", icon=":material/handshake:",
+        st.Page("app_pages/conteudistas.py", title="Parceiros Conteudistas", icon=":material/handshake:",
                 help="Parceiros que produzem os cursos: volume, crescimento (YoY/MoM), perfil do público e penetração."),
         st.Page("app_pages/esplanada.py", title="Esplanada", icon=":material/account_balance:",
                 help="Servidores do Executivo Federal: adesão por órgão (SIAPE), cursos e temas mais e menos procurados."),

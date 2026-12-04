@@ -66,7 +66,7 @@ def test_toda_pagina_esta_no_menu():
 def test_conteudistas_e_comparacoes(base):
     at = _abrir("conteudistas", {"f_periodo": "Todo o histórico"})
     assert not at.exception, [e.value for e in at.exception]
-    assert "Conteudistas ativos" in [m.label for m in at.metric]
+    assert "Parceiros Conteudistas ativos" in [m.label for m in at.metric]
     for indicador in ["Pessoas", "Taxa de conclusão"]:
         at.button_group(key="ct_cmp_metrica").set_value(indicador).run()
         assert not at.exception, (indicador, [e.value for e in at.exception])

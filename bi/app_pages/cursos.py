@@ -79,7 +79,7 @@ with st.grid(4, gap="small"):
 with st.container(border=True):
     st.subheader("Ranking")
     c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
-    busca = c1.text_input("Buscar curso, temática ou conteudista", key="cr_busca", placeholder="Ex.: licitações",
+    busca = c1.text_input("Buscar curso, temática ou parceiro conteudista", key="cr_busca", placeholder="Ex.: licitações",
                           icon=":material/search:")
     ordem = c2.selectbox("Ordenar por", ["Matrículas", "Maior crescimento", "Maior queda", "Maior crescimento YoY",
                                          "Maior queda YoY", "Taxa de conclusão",
@@ -109,7 +109,7 @@ with st.container(border=True):
             "mov": st.column_config.NumberColumn("Δ pos.", format="%+d", width="small",
                                                  help="Posições ganhas (+) ou perdidas (−) vs período anterior."),
             "curso": st.column_config.TextColumn("Curso", width="large", pinned=True),
-            "tematica": "Temática", "conteudista": "Conteudista",
+            "tematica": "Temática", "conteudista": "Parceiro Conteudista",
             "mat": st.column_config.NumberColumn("Matrículas", format="localized"),
             "var": st.column_config.NumberColumn("vs anterior", format="percent"),
             "yoy": st.column_config.NumberColumn("YoY", format="percent",

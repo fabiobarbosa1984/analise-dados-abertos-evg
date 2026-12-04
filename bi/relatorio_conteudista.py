@@ -1,7 +1,7 @@
 """
-Relatório em PDF (uma página A4) da contribuição de um conteudista, para enviar ao parceiro.
+Relatório em PDF (uma página A4) da contribuição de um parceiro conteudista, para enviar a ele.
 
-Função pura: recebe os números já calculados pela página Conteudistas (dicionário descrito em
+Função pura: recebe os números já calculados pela página Parceiros Conteudistas (dicionário descrito em
 :func:`pdf_conteudista`) e devolve os bytes do PDF. Tudo é desenhado em vetor com o ``reportlab`` (textos,
 gráficos e o mapa por UF a partir da malha do IBGE), então o arquivo fica nítido na tela e na impressão e não
 depende do navegador. Fontes padrão do PDF (Helvetica), para gerar igual em Windows e Linux.
@@ -119,7 +119,7 @@ def cor_escala(v: float, minimo: float, maximo: float) -> Color:
 
 
 def frase_principal(d: dict) -> str:
-    """Parágrafo de abertura (com negritos) a partir dos números do conteudista."""
+    """Parágrafo de abertura (com negritos) a partir dos números do parceiro conteudista."""
     b = lambda s: f"<b>{s}</b>"  # noqa: E731
     partes = [f"No período, os seus cursos receberam {b(fmt_n(d['mat']) + ' matrículas')}"]
     if not _vazio(d.get("share")) and d.get("total_conteudistas", 0) > 1:
@@ -133,7 +133,7 @@ def frase_principal(d: dict) -> str:
     pos = d.get("pos")
     if pos and pos <= 10 and d.get("total_conteudistas", 0) >= 5:
         frase += (" Com isso, ocupa a " + b("1ª posição") if pos == 1 else f" Com isso, ocupa a {b(str(int(pos)) + 'ª posição')}")
-        frase += f" entre os {fmt_n(d['total_conteudistas'])} conteudistas com matrículas no período."
+        frase += f" entre os {fmt_n(d['total_conteudistas'])} parceiros conteudistas com matrículas no período."
     if not _vazio(d.get("yoy")) and d["yoy"] > 0:
         frase += f" A procura cresceu {b(fmt_pct(d['yoy'], 1))} em relação ao mesmo período do ano anterior."
     return frase
@@ -208,7 +208,7 @@ class _Pagina:
 
 def _cabecalho(p: _Pagina, d: dict) -> float:
     p.ret(0, 0, W, 5, TEAL)
-    p.txt(M, 34, "ESCOLA VIRTUAL.GOV  ·  RELATÓRIO DE CONTRIBUIÇÃO DO CONTEUDISTA", 7, NEGRITO, TEAL, espaco=0.8)
+    p.txt(M, 34, "ESCOLA VIRTUAL.GOV  ·  RELATÓRIO DE CONTRIBUIÇÃO DO PARCEIRO CONTEUDISTA", 7, NEGRITO, TEAL, espaco=0.8)
     tam = 21 if stringWidth(texto(d["nome"]), NEGRITO, 21) <= LARG * 1.9 else 16
     alt = p.paragrafo(M, 44, LARG, escapar(d["nome"]), tam=tam, entrelinha=tam * 1.15, fonte=NEGRITO)
     y = 44 + alt + 14
@@ -389,7 +389,10 @@ def _perfil(p: _Pagina, x: float, topo: float, larg: float, d: dict) -> None:
     rot_w, val_w = 104, 30
     tx0, tx1 = x + rot_w, x + larg - val_w
     y = topo + 30
-    for rotulo, v, ref in d.get("perfil", []):
+    linhas = d.get("perfil", [])
+    # cabe até o rodapé: linhas mais juntas quando há muitos indicadores (ex.: 7 com os de servidores)
+    passo = min(15.5, (H - 50 - y) / max(len(linhas) - 1, 1))
+    for rotulo, v, ref in linhas:
         p.txt(x, y + 2.5, rotulo, 7.5, FONTE, TINTA)
         p.fio(tx0, y, tx1, LINHA, 2.2)
         if not _vazio(ref):
@@ -404,7 +407,7 @@ def _perfil(p: _Pagina, x: float, topo: float, larg: float, d: dict) -> None:
             p.c.setLineWidth(1)
             p.c.circle(xv, H - y, 3.4, stroke=1, fill=1)
         p.txt(x + larg, y + 2.5, fmt_pct(v), 7.5, NEGRITO, TINTA, "right")
-        y += 15.5
+        y += passo
 
 
 def _historico(p: _Pagina, x: float, topo: float, larg: float, alt: float, d: dict) -> None:
@@ -438,11 +441,11 @@ def _rodape(p: _Pagina, d: dict) -> None:
 
 # ----------------------------------------------------------------------------- entrada
 def nome_arquivo(nome: str, data) -> str:
-    """``EVG_conteudista_<nome-sem-acento>_<aaaa-mm-dd>.pdf``, seguro para qualquer sistema de arquivos."""
+    """``EVG_parceiro_conteudista_<nome-sem-acento>_<aaaa-mm-dd>.pdf``, seguro para qualquer sistema de arquivos."""
     base = unicodedata.normalize("NFKD", str(nome)).encode("ascii", "ignore").decode()
     base = "".join(ch if ch.isalnum() else "_" for ch in base)
     base = "_".join(filter(None, base.split("_")))[:60].strip("_") or "conteudista"
-    return f"EVG_conteudista_{base}_{pd.Timestamp(data):%Y-%m-%d}.pdf"
+    return f"EVG_parceiro_conteudista_{base}_{pd.Timestamp(data):%Y-%m-%d}.pdf"
 
 
 def pdf_conteudista(d: dict) -> bytes:
@@ -453,7 +456,7 @@ def pdf_conteudista(d: dict) -> bytes:
     mat, share, pos, total_conteudistas, pessoas, pct_novos, conclusoes, tx_conc, tx_conc_plat, municipios,
     cursos, yoy; mensal (DataFrame ``m``, ``n``: 24 meses); cursos_tab (DataFrame ``curso``, ``mat``, em ordem);
     uf (DataFrame ``cod_uf``, ``uf``, ``alcance``) e malha (GeoJSON das UFs do IBGE);
-    perfil (lista de ``(rótulo, fração do conteudista, fração da Escola)``);
+    perfil (lista de ``(rótulo, fração do parceiro conteudista, fração da Escola)``);
     historico (dict ``estreia``, ``mat``, ``pessoas``, ``conclusoes``).
     """
     buf = BytesIO()

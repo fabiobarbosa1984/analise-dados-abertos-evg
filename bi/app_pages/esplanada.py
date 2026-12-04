@@ -260,7 +260,7 @@ COLS_CURSO = {"nome_curso": st.column_config.TextColumn("Curso", width="large"),
               "fatia_e": st.column_config.NumberColumn("% do Exec. Federal", format="percent"),
               "indice": st.column_config.NumberColumn("Índice de preferência", format="%.2f"),
               "orgaos": st.column_config.NumberColumn("Órgãos", format="%d"),
-              "tematica": "Temática", "conteudista": "Conteudista"}
+              "tematica": "Temática", "conteudista": "Parceiro Conteudista"}
 a, b = st.columns(2)
 with a, st.container(border=True, height="stretch"):
     st.markdown("**Mais procurados pelo Executivo Federal**")

@@ -1,7 +1,7 @@
 # Segurança
 
 Documento para a revisão de segurança (equipe de TI). Descreve o que o sistema protege, contra o quê, como, o que
-foi verificado e o que fica como risco residual. Versão **1.10.0**, varreduras de **02/12/2026**.
+foi verificado e o que fica como risco residual. Versão **1.11.0**, varreduras de **02/12/2026**.
 
 - [1. Resumo](#1-resumo)
 - [2. O sistema e seus fluxos](#2-o-sistema-e-seus-fluxos)
@@ -30,7 +30,7 @@ foi verificado e o que fica como risco residual. Versão **1.10.0**, varreduras 
 | SQL | Valores do usuário sempre como parâmetros `?`. A página de SQL livre aceita uma instrução `SELECT` por vez, com teto de tempo, linhas, memória e concorrência |
 | Saída para a internet | Só a carga diária, só HTTPS, só domínios `.gov.br` (inclusive em redirecionamentos), com tetos de tamanho e extração de ZIP protegida. Nenhuma requisição a terceiros (nem do servidor, nem do navegador) |
 | Cadeia de suprimentos | Imagem-base fixada por *digest*; dependências Python com **hash obrigatório**; ações do CI fixadas por *commit* |
-| Varreduras | `bandit`: 0 alta, 0 média de confiança média/alta (107 alertas de confiança baixa auditados, [§7](#7-triagem-da-análise-estática)). `pip-audit`: nenhuma vulnerabilidade conhecida. Navegador: nenhuma violação da CSP e nenhuma requisição a terceiros |
+| Varreduras | `bandit`: 0 alta, 0 média de confiança média/alta (108 alertas de confiança baixa auditados, [§7](#7-triagem-da-análise-estática)). `pip-audit`: nenhuma vulnerabilidade conhecida. Navegador: nenhuma violação da CSP e nenhuma requisição a terceiros |
 | Testes | 58 testes automatizados só de segurança (`tests/test_seguranca.py`), dentro de uma suíte de 384, rodando no CI a cada *push* |
 
 ## 2. O sistema e seus fluxos
@@ -214,7 +214,7 @@ Executadas em 02/12/2026 sobre a versão 1.8.0.
 
 | Verificação | Ferramenta | Resultado |
 |---|---|---|
-| Análise estática do código (`bi/`, `scripts/`) | `bandit 1.9.4` | **0** alta; **0** média com confiança média ou alta; 107 B608 (SQL por f-string) de **confiança baixa**, auditados um a um: nenhum interpola valor do usuário ([§7](#7-triagem-da-análise-estática)) |
+| Análise estática do código (`bi/`, `scripts/`) | `bandit 1.9.4` | **0** alta; **0** média com confiança média ou alta; 108 B608 (SQL por f-string) de **confiança baixa**, auditados um a um: nenhum interpola valor do usuário ([§7](#7-triagem-da-análise-estática)) |
 | Vulnerabilidades conhecidas (dependências da imagem) | `pip-audit --strict -r docker/requirements.lock` | **Nenhuma** |
 | Vulnerabilidades conhecidas (ambiente local) | `pip-audit` | **Nenhuma** |
 | *Lint* | `ruff` | Sem erros |
@@ -228,14 +228,14 @@ Os erros 404 vistos no console do navegador em `/<página>/_stcore/health` e `/_
 próprio Streamlit em caminhos relativos à página; ele repete na raiz em seguida. Não indicam falha.
 
 **Não executado aqui:** varredura da imagem do sistema operacional (pacotes Debian). Recomenda-se rodar no
-ambiente da TI: `trivy image bi-evg:1.10.0` ou `docker scout cves bi-evg:1.10.0` ([§12](#12-como-repetir-as-verificações)).
+ambiente da TI: `trivy image bi-evg:1.11.0` ou `docker scout cves bi-evg:1.11.0` ([§12](#12-como-repetir-as-verificações)).
 
 ## 7. Triagem da análise estática
 
 O `bandit` aponta **B608** (*possible SQL injection vector through string-based query construction*) sempre que
 uma f-string contém `SELECT`/`FROM`/`WHERE`. O painel monta SQL dinamicamente por necessidade (filtros
-combináveis, indicadores definidos uma vez e reusados), então o alerta aparece 107 vezes, todas com
-**confiança baixa**. Distribuição: `sumario.py` 14, `publico.py` 13, `conteudistas.py` 13, `curso.py` 12,
+combináveis, indicadores definidos uma vez e reusados), então o alerta aparece 108 vezes, todas com
+**confiança baixa**. Distribuição: `sumario.py` 14, `publico.py` 13, `conteudistas.py` 14, `curso.py` 12,
 `esplanada.py` 11, `visao_geral.py` 10, `atencao.py` 9, `nucleo.py` 9, `geografia.py` 7, `destaques.py` 4,
 `cursos.py` 3, `campanhas.py` 1, `sobre.py` 1.
 
@@ -333,7 +333,7 @@ python -m bandit -c pyproject.toml -r bi scripts          # triagem em §7
 python -m pip_audit --strict --require-hashes -r docker/requirements.lock
 
 docker compose build
-trivy image --severity HIGH,CRITICAL bi-evg:1.10.0         # ou: docker scout cves bi-evg:1.10.0
+trivy image --severity HIGH,CRITICAL bi-evg:1.11.0         # ou: docker scout cves bi-evg:1.11.0
 docker compose up -d
 curl -sI http://127.0.0.1:8501/ | grep -iE "content-security|x-frame|nosniff|referrer"
 curl -s -o /dev/null -w "%{http_code}\n" -X DELETE http://127.0.0.1:8501/    # 405

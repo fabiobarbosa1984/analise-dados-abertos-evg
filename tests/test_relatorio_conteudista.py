@@ -68,7 +68,7 @@ def test_passo_eixo_redondo():
 
 def test_nome_arquivo_sem_acentos():
     assert rc.nome_arquivo("Ministério da Previdência Social", dt.date(2026, 11, 30)) == \
-        "EVG_conteudista_Ministerio_da_Previdencia_Social_2026-11-30.pdf"
+        "EVG_parceiro_conteudista_Ministerio_da_Previdencia_Social_2026-11-30.pdf"
 
 
 def test_frase_principal_posicao_e_crescimento():
@@ -82,6 +82,24 @@ def test_frase_principal_posicao_e_crescimento():
 def test_pdf_tem_uma_pagina():
     pdf = rc.pdf_conteudista(_dados())
     assert pdf.startswith(b"%PDF") and _paginas(pdf) == 1
+
+
+def test_perfil_com_servidores_cabe_acima_do_rodape(monkeypatch):
+    """Com os 7 indicadores (inclusive servidores públicos e Executivo Federal), a última linha fica acima do rodapé."""
+    perfil = [("Mulheres", 0.6, 0.58), ("Pretos e pardos", 0.4, 0.44), ("Moram no interior", 0.5, 0.55),
+              ("Norte e Nordeste", 0.3, 0.33), ("Menor PIB per capita", 0.1, 0.09),
+              ("Servidores públicos", 0.7, 0.56), ("Executivo Federal", 0.2, 0.12)]
+    posicoes = {}
+    original = rc._Pagina.txt
+
+    def txt(self, x, y, texto, *args, **kw):
+        posicoes[texto] = y
+        return original(self, x, y, texto, *args, **kw)
+
+    monkeypatch.setattr(rc._Pagina, "txt", txt)
+    assert _paginas(rc.pdf_conteudista(_dados(perfil=perfil))) == 1
+    rodape = min(y for t, y in posicoes.items() if str(t).startswith("Gerado em"))
+    assert posicoes["Servidores públicos"] < posicoes["Executivo Federal"] < rodape - 12
 
 
 def test_pdf_com_dados_vazios_nao_quebra():
@@ -107,7 +125,7 @@ def test_botao_exportar_gera_pdf(base, monkeypatch):
     at.switch_page("app_pages/conteudistas.py").run()
     assert not at.exception, [e.value for e in at.exception]
     (nome, pdf), = gerados.items()
-    assert nome.startswith("EVG_conteudista_") and nome.endswith(".pdf")
+    assert nome.startswith("EVG_parceiro_conteudista_") and nome.endswith(".pdf")
     assert pdf.startswith(b"%PDF") and _paginas(pdf) == 1
 
 

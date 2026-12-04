@@ -72,7 +72,10 @@ demais filtros valem):
 - Nos rankings (cursos e conteudistas): **YoY** = período filtrado vs mesmas datas do ano anterior;
   **MoM/YoY do mês** = último mês fechado vs mês anterior / mesmo mês do ano anterior.
 
-## Conteudistas
+## Parceiros Conteudistas
+
+Na interface e no PDF, as instituições que produzem os cursos são chamadas de **Parceiro Conteudista**; no código e
+na base, a coluna continua `conteudista`.
 
 **Tratamentos na carga** (`bi/atualizar.py`, função `tratar_conteudistas`), aplicados a cada atualização e no
 `--reprocessar`:
@@ -93,11 +96,18 @@ O nome original de cada matrícula fica na coluna `conteudista_original`.
 - **Perfil do público** (mulheres, pretos e pardos, interior, Norte/Nordeste, municípios dos dois quintis de
   menor PIB per capita, novos alunos, conclusão): calculado sobre as matrículas, entre quem informou o atributo.
   O mapa de calor mostra a diferença em p.p. frente à plataforma no mesmo recorte.
+- **Servidores públicos** = matrículas com `vinculo = 'Servidor público'` (instituição, poder ou esfera informados)
+  ÷ todas as matrículas; **Executivo Federal** = matrículas com esfera federal e poder executivo ÷ todas as
+  matrículas (mesma definição da página Esplanada). O vínculo é autodeclarado e opcional, então as duas taxas são um
+  piso. Aparecem no ranking, no mapa de calor ("Servidores"), no gráfico *Quem são os alunos* e no PDF.
+- **Servidores por esfera** (detalhe): matrículas de servidores do parceiro por esfera ÷ matrículas de servidores do
+  parceiro, frente à mesma divisão na Escola; **instituições**: as 10 instituições informadas com mais matrículas
+  de servidores do parceiro, com a fatia sobre o total de servidores dele.
 - **Índice de representatividade regional** = (fatia dos alunos do conteudista na região ÷ fatia da população
   brasileira na região) × 100, contando pessoas distintas. 100 = proporcional à população.
 - **Alunos por 100 mil habitantes** = pessoas distintas com UF informada ÷ população do recorte × 100 mil.
 - **Detalhe do conteudista**:
-  - *Quem são os alunos*: os mesmos cinco indicadores do PDF (abaixo), frente à média da Escola no mesmo recorte;
+  - *Quem são os alunos*: os mesmos sete indicadores do PDF (abaixo, inclusive servidores públicos e Executivo Federal), frente à média da Escola no mesmo recorte;
     diferença em p.p.
   - *Principais eixos temáticos*: matrículas do período em cursos de cada eixo do catálogo ÷ matrículas do
     conteudista em cursos do catálogo (cursos fora do catálogo não têm eixo e ficam de fora; a fatia deles é
@@ -125,7 +135,7 @@ da barra lateral (listados no rodapé, com a data de geração e a fonte: Portal
 - **Cursos mais procurados**: 8 maiores do período e o que sobra em uma linha.
 - **Alcance por UF**: alunos distintos por 100 mil habitantes (IBGE); escala limitada ao 2º maior valor quando o
   maior é 1,6 vez maior (o DF costuma ser), indicado com "+" na legenda.
-- **Quem são os alunos**: mulheres, pretos e pardos, interior, Norte/Nordeste e municípios dos dois quintis de
+- **Quem são os alunos**: servidores públicos, Executivo Federal, mulheres, pretos e pardos, interior, Norte/Nordeste e municípios dos dois quintis de
   menor PIB per capita, frente à média da Escola no mesmo recorte.
 - **Trajetória**: matrículas, pessoas e conclusões desde a primeira matrícula, sem o filtro de período (os demais
   filtros valem).

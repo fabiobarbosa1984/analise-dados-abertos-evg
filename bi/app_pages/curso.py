@@ -4,7 +4,7 @@ evolução de matrículas e conclusão em toda a história, momentos de maior e 
 sazonalidade, horários), público comparado com a plataforma, conclusão por grupo, alcance territorial e
 trajetória dos alunos (o que fizeram antes e depois), além das turmas.
 
-Os filtros de curso, temática, conteudista e eixo da barra lateral só restringem a **lista** de cursos; os de
+Os filtros de curso, temática, parceiro conteudista e eixo da barra lateral só restringem a **lista** de cursos; os de
 perfil e território (UF, sexo, cor/raça...) valem para os números. As seções de história usam todas as datas; as
 marcadas "no período" usam o período da barra lateral. Cálculos puros em :mod:`analise_curso`.
 """
@@ -50,7 +50,7 @@ elif st.session_state.get("cu_curso") not in nomes:
     st.session_state.pop("cu_curso", None)
 cod = st.selectbox("Curso", list(nomes), key="cu_curso",
                    format_func=lambda c: f"{nomes[c]} · {nc.compacto(totais[c])} matrículas",
-                   help="Digite para buscar. Ordem: total de matrículas. Os filtros de curso, temática, conteudista "
+                   help="Digite para buscar. Ordem: total de matrículas. Os filtros de curso, temática, parceiro conteudista "
                         "e eixo da barra lateral restringem esta lista; os de perfil e território valem para os números.")
 dc = cat.set_index("cod_curso").loc[cod]
 

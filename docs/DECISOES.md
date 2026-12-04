@@ -3,6 +3,16 @@
 Escolhas de dados e de produto, com o porquê, para que quem continuar o projeto (pessoa ou Claude) não as desfaça
 sem querer. Mais recentes primeiro. Definições detalhadas dos indicadores ficam em [METODOLOGIA.md](METODOLOGIA.md).
 
+## v1.11.0 · Parceiro Conteudista e servidores públicos (04/12/2026)
+
+- **"Parceiro Conteudista" só no que o usuário lê**: a coluna e os nomes no código continuam `conteudista` (mudar a
+  base quebraria campanhas cadastradas e consultas SQL salvas). Em títulos e rótulos, "Parceiro Conteudista"; no meio
+  de frases, "parceiro conteudista".
+- **Servidores sobre todas as matrículas**, não só sobre quem informou: o vínculo é opcional e "Sem vínculo
+  informado" inclui quem não é servidor, então não há como separar "não informou" de "não é". A taxa é um piso.
+- **Executivo Federal com a definição da Esplanada** (`esfera = 'Federal' AND poder = 'Executivo'`), para os números
+  baterem entre as páginas.
+
 ## v1.10.0 · Carga recuperada e botão de atualização (03/12/2026)
 
 - **"Atualizado no dia" = verificação bem-sucedida no dia**, com ou sem arquivo novo na fonte

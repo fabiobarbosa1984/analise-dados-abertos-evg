@@ -309,37 +309,37 @@ def q_cursos_nomes(ref: dt.date) -> Ponto:
 
 
 def q_cursos_conteudista(ref: dt.date) -> Ponto:
-    """Um mesmo curso atribuído a conteudistas diferentes."""
+    """Um mesmo curso atribuído a parceiros conteudistas diferentes."""
     ex = nc.q("""SELECT cod_curso, arg_max(nome_curso, dt_matricula) AS curso,
                         list(DISTINCT conteudista) AS conteudistas, arg_max(conteudista, dt_matricula) AS atual,
                         count(*) AS matriculas
                  FROM matriculas GROUP BY 1 HAVING count(DISTINCT conteudista) > 1 ORDER BY matriculas DESC""")
-    titulo = "Cursos com mais de um conteudista"
+    titulo = "Cursos com mais de um parceiro conteudista"
     if ex.empty:
-        return _ok("cursos_conteudista", QUALIDADE_DADOS, titulo, "Cada curso tem um único conteudista na base.")
+        return _ok("cursos_conteudista", QUALIDADE_DADOS, titulo, "Cada curso tem um único parceiro conteudista na base.")
     ex["conteudistas"] = ex.conteudistas.map(lambda v: " | ".join(sorted(x for x in v if x)))
     return Ponto("cursos_conteudista", QUALIDADE_DADOS, "media", titulo,
-                 f"**{_pl(len(ex), 'curso tem', 'cursos têm')}** matrículas atribuídas a mais de um conteudista, somando "
+                 f"**{_pl(len(ex), 'curso tem', 'cursos têm')}** matrículas atribuídas a mais de um parceiro conteudista, somando "
                  f"{nc.compacto(ex.matriculas.sum())} matrículas. Ex.: \"{ex.curso.iloc[0]}\" aparece como "
                  f"{ex.conteudistas.iloc[0]}.",
-                 "Cada matrícula guarda o conteudista registrado na época; a página Conteudistas soma por esse "
+                 "Cada matrícula guarda o parceiro conteudista registrado na época; a página Parceiros Conteudistas soma por esse "
                  "registro. Quando a autoria muda (ou é corrigida), o volume do parceiro fica dividido entre nomes.",
                  "Confirmar se a mudança foi real (transferência de autoria) ou correção de cadastro e, neste caso, "
                  "pedir a correção retroativa na origem.", ex.head(100))
 
 
 def q_variantes_conteudista(ref: dt.date) -> Ponto:
-    """Conteudistas com nomes parecidos (provável mesma instituição grafada de formas diferentes)."""
+    """Parceiros Conteudistas com nomes parecidos (provável mesma instituição grafada de formas diferentes)."""
     cont = nc.q("SELECT conteudista, count(*) AS matriculas FROM matriculas WHERE conteudista IS NOT NULL GROUP BY 1")
     volume = dict(zip(cont.conteudista, cont.matriculas, strict=True))
     pares = variantes_de_nome(cont.conteudista.tolist())
-    titulo = "Conteudistas com grafias diferentes"
+    titulo = "Parceiros Conteudistas com grafias diferentes"
     if not pares:
-        return _ok("variantes_conteudista", QUALIDADE_DADOS, titulo, "Nenhum par de conteudistas com nomes suspeitosamente parecidos.")
+        return _ok("variantes_conteudista", QUALIDADE_DADOS, titulo, "Nenhum par de parceiros conteudistas com nomes suspeitosamente parecidos.")
     ex = pd.DataFrame([{"nome_1": a, "matriculas_1": volume[a], "nome_2": b, "matriculas_2": volume[b],
                         "semelhanca": s} for a, b, s in pares])
     return Ponto("variantes_conteudista", QUALIDADE_DADOS, "media", titulo,
-                 f"**{_pl(len(pares), 'par', 'pares')}** de conteudistas com nomes muito parecidos, que podem ser a mesma instituição. "
+                 f"**{_pl(len(pares), 'par', 'pares')}** de parceiros conteudistas com nomes muito parecidos, que podem ser a mesma instituição. "
                  f"Ex.: \"{pares[0][0]}\" e \"{pares[0][1]}\".",
                  "O volume e o ranking do parceiro ficam divididos entre as grafias.",
                  "Revisar a lista: se forem a mesma instituição, incluir a grafia em tabelas/conteudistas_padronizacao.csv "
@@ -413,7 +413,7 @@ def o_conclusao(f: nc.Filtros, ref: dt.date) -> Ponto | None:
                  f"(até {nc.pct(corte_conc)}, contra {nc.pct(media)} na média). Se chegassem à média, seriam "
                  f"**~{nc.compacto(ganho)} conclusões a mais** no período.",
                  "São os cursos em que melhorar a experiência rende mais certificados com o mesmo público.",
-                 "Revisar com os conteudistas a duração, a carga de avaliações e o ponto em que os alunos desistem; "
+                 "Revisar com os parceiros conteudistas a duração, a carga de avaliações e o ponto em que os alunos desistem; "
                  "considerar dividir cursos longos em módulos e lembretes de prazo.",
                  alvo[["curso", "matriculas", "conclusao", "desistencia", "media_plataforma"]].head(30))
 
@@ -439,7 +439,7 @@ def o_quedas_cursos(f: nc.Filtros, ref: dt.date) -> Ponto | None:
 
 
 def o_quedas_conteudistas(f: nc.Filtros, ref: dt.date) -> Ponto | None:
-    """Conteudistas relevantes com queda frente ao ano anterior."""
+    """Parceiros Conteudistas relevantes com queda frente ao ano anterior."""
     chave = "coalesce(conteudista, '(sem conteudista)')"
     w, p = f.where()
     c = nc.q(f"SELECT {chave} AS conteudista, count(*) AS matriculas FROM matriculas {w} GROUP BY 1", p)
@@ -447,14 +447,14 @@ def o_quedas_conteudistas(f: nc.Filtros, ref: dt.date) -> Ponto | None:
     alvo = c[(c.n_ano_ant >= 2000) & (c.yoy <= -0.2)].sort_values("n_ano_ant", ascending=False)
     titulo = "Parceiros conteudistas em queda"
     if alvo.empty:
-        return _ok("quedas_conteudistas", OPORTUNIDADE, titulo, "Nenhum conteudista relevante com queda de 20% ou mais.")
+        return _ok("quedas_conteudistas", OPORTUNIDADE, titulo, "Nenhum parceiro conteudista relevante com queda de 20% ou mais.")
     return Ponto("quedas_conteudistas", OPORTUNIDADE, "media", titulo,
                  f"Queda de 20% ou mais em **{_pl(len(alvo), 'conteudista', 'conteudistas')}** com ao menos 2 mil "
                  f"matrículas no mesmo período do ano anterior. Maior parceiro afetado: {alvo.conteudista.iloc[0]} ({nc.pct(alvo.yoy.iloc[0], sinal=True)}).",
                  "Sinal para a gestão da parceria: catálogo envelhecendo ou menor divulgação pelo próprio parceiro.",
-                 "Antes de concluir, confira se a queda não é só troca de nome do parceiro (ver \"Conteudistas com "
-                 "grafias diferentes\" e \"Cursos com mais de um conteudista\"). Se for real, conversar com o parceiro "
-                 "sobre atualização dos cursos e ações conjuntas de divulgação; detalhe na página Conteudistas.", alvo[["conteudista", "matriculas", "n_ano_ant", "yoy"]])
+                 "Antes de concluir, confira se a queda não é só troca de nome do parceiro (ver \"Parceiros Conteudistas com "
+                 "grafias diferentes\" e \"Cursos com mais de um parceiro conteudista\"). Se for real, conversar com o parceiro "
+                 "sobre atualização dos cursos e ações conjuntas de divulgação; detalhe na página Parceiros Conteudistas.", alvo[["conteudista", "matriculas", "n_ano_ant", "yoy"]])
 
 
 def o_catalogo_ocioso(f: nc.Filtros, ref: dt.date) -> Ponto | None:

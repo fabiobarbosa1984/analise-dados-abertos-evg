@@ -316,7 +316,7 @@ def barra_filtros() -> Filtros:
                                    help="Eixos do catálogo oficial de cursos. Cursos fora do catálogo não entram.")
         tematicas = st.multiselect("Temática (base de matrículas)", opcoes("tematica", v), key="f_tematicas",
                                    placeholder="Todas")
-        conteudistas = st.multiselect("Conteudista", opcoes("conteudista", v), key="f_conteudistas", placeholder="Todos")
+        conteudistas = st.multiselect("Parceiro Conteudista", opcoes("conteudista", v), key="f_conteudistas", placeholder="Todos")
         base_cursos = dc
         if tematicas:
             base_cursos = base_cursos[base_cursos.tematica.isin(tematicas)]
@@ -926,7 +926,7 @@ def barras_comparadas(d: pd.DataFrame, titulo: str, key: str, ordem: list | None
     """
     Distribuição de um grupo comparada a uma referência: barras = grupo (``pct_c``), traço = referência (``pct_p``),
     por categoria (``cat``); ``n_c`` vai para o tooltip. ``valores=True`` escreve o valor do grupo ao lado da
-    barra (depois do traço, se ele for mais longe). Usada na Análise de curso, na Esplanada e em Conteudistas.
+    barra (depois do traço, se ele for mais longe). Usada na Análise de curso, na Esplanada e em Parceiros Conteudistas.
     """
     d = d.assign(c_txt=d.pct_c.map(pct), p_txt=d.pct_p.map(pct), dif_txt=(d.pct_c - d.pct_p).map(pp),
                  n_txt=d.n_c.map(n), x_txt=d[["pct_c", "pct_p"]].max(axis=1))
@@ -1158,7 +1158,7 @@ def excluir_campanha(campanha: pd.Series | dict, arquivo=None) -> bool:
 
 #: Separador de vários alvos numa campanha (ex.: ``Curso A | Curso B``).
 SEPARADOR_ALVOS = "|"
-ALVOS_CAMPANHA = {"todos": "Plataforma inteira", "curso": "Curso", "tematica": "Temática", "conteudista": "Conteudista",
+ALVOS_CAMPANHA = {"todos": "Plataforma inteira", "curso": "Curso", "tematica": "Temática", "conteudista": "Parceiro Conteudista",
                   "uf": "UF do aluno", "regiao": "Região"}
 
 
@@ -1191,7 +1191,7 @@ def campanhas_relevantes(camp: pd.DataFrame, contexto: dict[str, set]) -> pd.Dat
     Filtra as campanhas que dizem respeito a um gráfico (função pura, testada). Campanha da plataforma inteira
     (``todos``) é sempre relevante; as demais, só se algum alvo estiver no ``contexto`` do mesmo tipo (ex.: uma
     campanha de curso aparece no gráfico daquele curso, ou quando os filtros incluem o curso, sua temática ou seu
-    conteudista). Comparação sem diferença de maiúsculas e espaços.
+    parceiro conteudista). Comparação sem diferença de maiúsculas e espaços.
     """
     if camp.empty:
         return camp
@@ -1207,9 +1207,9 @@ def campanhas_relevantes(camp: pd.DataFrame, contexto: dict[str, set]) -> pd.Dat
 
 def contexto_campanhas(f: Filtros | None = None, cod_curso: str | None = None, cursos_nomes=None) -> dict[str, set]:
     """
-    O que um gráfico mostra, para :func:`campanhas_relevantes`: nomes de curso, temáticas, conteudistas, UFs e
-    regiões. Com ``cod_curso`` (ou ``cursos_nomes``), o curso, sua temática e seu conteudista; com filtros de
-    curso, temática ou conteudista, os cursos do recorte e suas temáticas e conteudistas; UF e região vêm dos
+    O que um gráfico mostra, para :func:`campanhas_relevantes`: nomes de curso, temáticas, parceiros conteudistas, UFs e
+    regiões. Com ``cod_curso`` (ou ``cursos_nomes``), o curso, sua temática e seu parceiro conteudista; com filtros de
+    curso, temática ou parceiro conteudista, os cursos do recorte e suas temáticas e parceiros conteudistas; UF e região vêm dos
     filtros. Sem nada, contexto vazio (só campanhas gerais).
     """
     ctx: dict[str, set] = {"curso": set(), "tematica": set(), "conteudista": set(), "uf": set(), "regiao": set()}

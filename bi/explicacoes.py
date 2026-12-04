@@ -133,7 +133,7 @@ acessibilidade, conectividade), e não de acesso.
 
 **Cuidados:** se o período começa no meio de um mês/semana, esse primeiro grupo incompleto é omitido para não
 parecer uma queda. Faixas roxas marcam as campanhas da plataforma inteira e as dirigidas ao recorte filtrado
-(ex.: a campanha de um curso só aparece quando o filtro inclui esse curso, sua temática ou seu conteudista).
+(ex.: a campanha de um curso só aparece quando o filtro inclui esse curso, sua temática ou seu parceiro conteudista).
 """,
     "vg_situacao": """
 **O que mostra:** situação **atual** das matrículas feitas no período: concluída, desistente, reprovada,
@@ -157,7 +157,7 @@ origem dos dados). Cores mais escuras = mais matrículas.
 """,
     # ------------------------------------------------------------------ destaques
     "dq_momento": """
-**O que mostra:** cada ponto é um curso (ou temática, conteudista, UF). Eixo horizontal: matrículas na janela
+**O que mostra:** cada ponto é um curso (ou temática, parceiro conteudista, UF). Eixo horizontal: matrículas na janela
 recente (escala logarítmica). Eixo vertical: variação frente à **média histórica do próprio item**.
 
 **Como é calculado:** o *esperado* é a média semanal do item nas 52 semanas anteriores à janela,
@@ -331,7 +331,7 @@ for _p in ("vg", "sx", "ct", "cu", "es"):
 # ---------------------------------------------------------------------- conteudistas
 TEXTOS.update({
     "ct_ranking": f"""
-**O que mostra:** todos os conteudistas (instituições que produzem os cursos) com matrícula no período.
+**O que mostra:** todos os parceiros conteudistas (instituições que produzem os cursos) com matrícula no período.
 
 - **Participação**: fatia das matrículas do período.
 - **vs anterior / YoY**: variação frente ao período anterior de mesma duração e às mesmas datas do ano anterior.
@@ -348,11 +348,11 @@ TEXTOS.update({
 **Fonte:** coluna "conteudista" da base de matrículas (vale para todos os cursos, inclusive fora do catálogo).
 """,
     "ct_top": """
-**O que mostra:** os 15 conteudistas com mais matrículas no período. Passe o mouse para ver a participação e a
+**O que mostra:** os 15 parceiros conteudistas com mais matrículas no período. Passe o mouse para ver a participação e a
 variação YoY.
 """,
     "ct_dispersao": """
-**O que mostra:** cada ponto é um dos 40 maiores conteudistas (com pelo menos 100 matrículas no mesmo período
+**O que mostra:** cada ponto é um dos 40 maiores parceiros conteudistas (com pelo menos 100 matrículas no mesmo período
 do ano anterior). Horizontal: matrículas no período, em escala logarítmica para caber grandes e pequenos.
 Vertical: variação YoY. Tamanho: número de cursos ativos.
 
@@ -364,23 +364,24 @@ Vertical: variação YoY. Tamanho: número de cursos ativos.
 Variações acima de +300% ficam no topo do gráfico.
 """,
     "ct_concentracao": """
-**O que mostra:** quanto das matrículas de cada ano veio dos seis maiores conteudistas do período selecionado,
+**O que mostra:** quanto das matrículas de cada ano veio dos seis maiores parceiros conteudistas do período selecionado,
 e quanto veio dos demais ("Outros").
 
-**Como ler:** a faixa "Outros" crescendo indica **diversificação** dos parceiros; um conteudista ganhando
+**Como ler:** a faixa "Outros" crescendo indica **diversificação** dos parceiros; um parceiro conteudista ganhando
 espaço ano a ano indica dependência crescente dele. O ano corrente está incompleto.
 """,
     "ct_perfil": """
-**O que mostra:** o perfil do público dos 15 maiores conteudistas (com pelo menos 500 matrículas). Cada célula
+**O que mostra:** o perfil do público dos 15 maiores parceiros conteudistas (com pelo menos 500 matrículas). Cada célula
 mostra o valor e é colorida pela **diferença em pontos percentuais frente à média da plataforma** no mesmo
-recorte: teal acima, vermelho abaixo (a cor satura em ±20 p.p.).
+recorte: teal acima, vermelho abaixo (a cor satura em ±20 p.p.). "Servidores" = matrículas com vínculo de servidor
+público informado.
 
 **Como ler:** compare linhas para ver quais parceiros alcançam mais mulheres, pessoas pretas e pardas, o
 interior, o Norte/Nordeste ou os municípios mais pobres. O perfil reflete principalmente o **público-alvo** dos
 cursos (ex.: cursos para servidores municipais alcançam mais o interior), não só o esforço de divulgação.
 """,
     "ct_regioes": """
-**O que mostra:** o **índice de representatividade regional** dos alunos de cada um dos 15 maiores conteudistas:
+**O que mostra:** o **índice de representatividade regional** dos alunos de cada um dos 15 maiores parceiros conteudistas:
 a fatia dos seus alunos em cada região dividida pela fatia da população brasileira que vive nela, × 100.
 
 **Como ler:** 100 = alcance proporcional à população. 150 = a região tem 50% mais peso entre os alunos do que na
@@ -388,30 +389,47 @@ população; 50 = metade. Teal indica sobre-representação e vermelho, sub-repr
 Contam pessoas distintas com região informada.
 """,
     "ct_mapa": """
-**O que mostra:** alunos por 100 mil habitantes em cada UF, só nos cursos do conteudista escolhido, no período.
+**O que mostra:** alunos por 100 mil habitantes em cada UF, só nos cursos do parceiro conteudista escolhido, no período.
 Tons mais escuros indicam maior penetração. Se uma UF estiver muito acima das demais, a escala é limitada no
 segundo maior valor para não esconder as diferenças.
 """,
     "ct_cursos": """
-**O que mostra:** os cursos do conteudista com matrícula no período, sua fatia nas matrículas do conteudista,
+**O que mostra:** os cursos do parceiro conteudista com matrícula no período, sua fatia nas matrículas do parceiro conteudista,
 a variação frente ao período anterior, a taxa de conclusão (concluídas ÷ encerradas) e a **avaliação** média dos
 alunos (1 a 5, do catálogo; vazia para cursos fora do catálogo ou sem avaliações).
 """,
     "ct_quem": """
-**O que mostra:** o perfil dos alunos do conteudista escolhido (ponto) frente à **média da Escola** no mesmo
+**O que mostra:** o perfil dos alunos do parceiro conteudista escolhido (ponto) frente à **média da Escola** no mesmo
 recorte de filtros (traço escuro), em % das matrículas: mulheres, pessoas pretas e pardas, moradores do interior,
-do Norte e Nordeste e dos municípios dos dois quintis de menor PIB per capita. Ao lado, o valor e a diferença
-em **pontos percentuais**. É o mesmo gráfico do PDF do conteudista.
+do Norte e Nordeste e dos municípios dos dois quintis de menor PIB per capita, **servidores públicos** (vínculo
+informado: instituição, poder ou esfera) e servidores do **Executivo Federal** (esfera federal e poder executivo).
+Ao lado, o valor e a diferença em **pontos percentuais**. É o mesmo gráfico do PDF do parceiro conteudista.
 
-**Como ler:** ponto à direita do traço = o conteudista alcança mais esse público do que a média da Escola. As
-porcentagens consideram só as matrículas com a informação preenchida (ex.: raça declarada).
+**Como ler:** ponto à direita do traço = o parceiro conteudista alcança mais esse público do que a média da Escola. As
+porcentagens de gênero, raça e território consideram só as matrículas com a informação preenchida; as de servidores
+usam todas as matrículas (o vínculo é autodeclarado, então são um piso).
+""",
+    "ct_esferas": """
+**O que mostra:** como se dividem, por **esfera** (federal, estadual, municipal), as matrículas de servidores públicos
+nos cursos do parceiro conteudista (barra), frente à mesma divisão na Escola com os mesmos filtros (traço). Abaixo, a
+fatia de servidores e a do Executivo Federal em todas as matrículas.
+
+**Como ler:** barra maior que o traço = o parceiro alcança proporcionalmente mais servidores daquela esfera que a
+Escola em geral (ex.: cursos para gestão municipal puxam a esfera municipal). A esfera é a informada pelo aluno.
+""",
+    "ct_instituicoes": """
+**O que mostra:** as 10 instituições informadas pelos servidores com mais matrículas nos cursos do parceiro
+conteudista no período, a esfera mais comum entre elas e a fatia sobre todas as matrículas de servidores do parceiro.
+
+**Como ler:** mostra **quem consome** os cursos do parceiro, útil para ações conjuntas de divulgação. O nome da
+instituição é autodeclarado: a mesma instituição pode aparecer com grafias diferentes.
 """,
     "ct_eixos": """
-**O que mostra:** os 8 principais **eixos temáticos** dos cursos do conteudista (classificação do catálogo
-oficial), em % das matrículas do conteudista no período em cursos do catálogo (barra), frente à mesma fatia na
+**O que mostra:** os 8 principais **eixos temáticos** dos cursos do parceiro conteudista (classificação do catálogo
+oficial), em % das matrículas do parceiro conteudista no período em cursos do catálogo (barra), frente à mesma fatia na
 Escola inteira com os mesmos filtros (traço).
 
-**Como ler:** barra bem maior que o traço indica **especialização** do conteudista nesse eixo. Um curso pode ter
+**Como ler:** barra bem maior que o traço indica **especialização** do parceiro conteudista nesse eixo. Um curso pode ter
 até quatro eixos, então as fatias somam mais de 100%. Cursos fora do catálogo público (programas exclusivos ou
 retirados da vitrine) não têm eixo e ficam de fora; a nota abaixo do gráfico diz quanto eles pesam.
 """,
@@ -456,7 +474,7 @@ TEXTOS.update({
     "cu_evolucao": """
 **O que mostra:** as matrículas do curso em toda a história, por mês, trimestre ou ano. As barras teal são o
 período escolhido na barra lateral; as cinza, o restante. Faixas lilases marcam as campanhas da plataforma
-inteira e as dirigidas a este curso (ou à sua temática ou conteudista).
+inteira e as dirigidas a este curso (ou à sua temática ou parceiro conteudista).
 
 **Como ler:** mostra o ciclo de vida do curso: lançamento, crescimento, estabilidade ou declínio. Quedas bruscas
 costumam coincidir com turma encerrada ou curso fora do ar (veja as turmas no fim da página).

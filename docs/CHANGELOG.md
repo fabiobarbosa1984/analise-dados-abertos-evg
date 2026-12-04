@@ -3,6 +3,21 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.11.0] - 2026-12-04
+
+### Alterado
+- O termo **"conteudista" passa a "Parceiro Conteudista"** em todo o painel (menu, títulos, rótulos, filtros, textos
+  "Como ler", Pontos de atenção) e no PDF (cabeçalho e arquivo `EVG_parceiro_conteudista_...pdf`). A coluna da base
+  continua `conteudista`.
+
+### Adicionado
+- **Servidores públicos** na página Parceiros Conteudistas e no PDF:
+  - % de servidores públicos e % do Executivo Federal no ranking (colunas e ordenação), no mapa de calor do perfil e
+    no gráfico **Quem são os alunos** (página e PDF), frente à média da Escola;
+  - no detalhe do parceiro: **servidores por esfera** (federal, estadual, municipal) frente à Escola e as **10
+    instituições** dos servidores que mais fazem os cursos.
+- O perfil do PDF ajusta o espaçamento das linhas para caber acima do rodapé (teste cobre 7 indicadores).
+
 ## [1.10.0] - 2026-12-03
 
 ### Corrigido
