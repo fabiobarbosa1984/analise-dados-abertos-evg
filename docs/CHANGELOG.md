@@ -3,6 +3,14 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.11.1] - 2026-12-08
+
+### Corrigido
+- **Sobre os dados**: o gráfico da evolução das matrículas por situação a cada carga usava uma escala única, e as
+  situações menores (reprovado, trancada, em andamento, centenas de milhares) ficavam achatadas sob concluídas e
+  desistentes (milhões). Agora é um quadro por situação, cada um com a própria escala, e o título traz o total e a
+  variação desde a primeira carga.
+
 ## [1.11.0] - 2026-12-04
 
 ### Alterado

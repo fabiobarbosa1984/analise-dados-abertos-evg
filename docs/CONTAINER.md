@@ -17,7 +17,7 @@ navegador ──► porta 8501 ──► contêiner bi-evg (UID 10001, sistema d
 
 | Item | Valor |
 |---|---|
-| Imagem | `bi-evg:1.11.0`, construída deste repositório (base `python:3.14-slim-trixie` fixada por *digest*) |
+| Imagem | `bi-evg:1.11.1`, construída deste repositório (base `python:3.14-slim-trixie` fixada por *digest*) |
 | Comando | `streamlit run bi/servidor.py` (painel + proteção HTTP + agendador) |
 | Porta | 8501, publicada só em `127.0.0.1` por padrão |
 | Volumes | `data/` → `/dados` (base e referências), `config/` → `/config` (campanhas e usuários) |
@@ -158,12 +158,12 @@ Recomenda-se, **mensalmente**:
 
    ```bash
    python -m pip_audit --strict --require-hashes -r docker/requirements.lock
-   docker compose build --no-cache && trivy image --severity HIGH,CRITICAL bi-evg:1.11.0
+   docker compose build --no-cache && trivy image --severity HIGH,CRITICAL bi-evg:1.11.1
    python -m pytest -q
    docker compose up -d
    ```
 
-**Inventário de software (SBOM):** `docker scout sbom bi-evg:1.11.0` ou `syft bi-evg:1.11.0 -o spdx-json`.
+**Inventário de software (SBOM):** `docker scout sbom bi-evg:1.11.1` ou `syft bi-evg:1.11.1 -o spdx-json`.
 
 ## Solução de problemas
 

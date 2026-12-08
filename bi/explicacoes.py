@@ -289,7 +289,18 @@ verde é a campanha.
 A "chance de ser acaso" é a fração de janelas comuns com aumento igual ou maior.
 """,
     # ------------------------------------------------------------------ sobre
-    "sb_sit": "**O que mostra:** como a quantidade de matrículas em cada situação evolui de uma carga diária para a outra (ex.: conclusões acumulando).",
+    "sb_sit": """
+**O que mostra:** como a quantidade de matrículas em cada situação evolui de uma carga diária para a outra (ex.:
+conclusões acumulando).
+
+**Como é calculado:** a cada carga, conta-se o total de matrículas de cada situação no arquivo inteiro. O título de
+cada quadro traz o total da última carga e a variação desde a primeira carga registrada.
+
+**Como interpretar:** **cada quadro tem a sua própria escala**, que não começa no zero: concluídas e desistentes
+somam milhões, e as demais situações, centenas de milhares; numa escala única, as menores ficariam achatadas. Compare a
+**inclinação** de cada linha, não a altura entre quadros. Para comparar os tamanhos, use os números dos títulos. "Em
+andamento" pode cair: são matrículas que passaram para concluída, desistente ou reprovada.
+""",
     "sb_anomalias": """
 **O que mostra:** dias com menos de 15% das matrículas esperadas para aquele dia da semana. Em geral indicam
 indisponibilidade da plataforma ou falha na exportação. Evite usá-los como linha de base em campanhas.

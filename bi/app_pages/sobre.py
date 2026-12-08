@@ -76,12 +76,28 @@ with st.container(border=True):
                                 "carregado_em": st.column_config.DatetimeColumn("Carregado em", format="DD/MM/YYYY HH:mm")})
     hs = nc.q("SELECT * FROM historico_situacao ORDER BY data_arquivo")
     if hs.data_arquivo.nunique() > 1:
-        hs["data"] = pd.to_datetime(hs.data_arquivo)
-        ch = alt.Chart(hs).mark_line(point=True, strokeWidth=2).encode(
-            x=alt.X("data:T", title="Arquivo"), y=alt.Y("n:Q", title="Matrículas", axis=alt.Axis(format=",.0f")),
-            color=alt.Color("sit_matricula:N", title=None),
-            tooltip=[alt.Tooltip("data:T", format="%d/%m/%Y"), "sit_matricula:N", alt.Tooltip("n:Q", format=",.0f")])
-        nc.grafico(ch, "Evolução da quantidade de matrículas por situação a cada carga diária", altura=260, key="sb_sit")
+        # um quadro por situação, cada um com a própria escala: concluídas e desistentes (milhões) não achatam as
+        # demais (centenas de milhares), e a variação entre cargas fica visível em todas
+        hs["data"] = pd.to_datetime(hs.data_arquivo, format="%Y%m%d")
+        hs = hs.sort_values("data")
+        prim, ult = hs.groupby("sit_matricula").n.first(), hs.groupby("sit_matricula").n.last()
+        d0 = hs.data.min().strftime("%d/%m")
+        paineis = {s: f"{s} · {nc.n(ult[s])} ({'+' if ult[s] >= prim[s] else '−'}{nc.n(abs(ult[s] - prim[s]))} desde {d0})"
+                   for s in ult.sort_values(ascending=False).index}
+        hs["painel"] = hs.sit_matricula.map(paineis)
+        hs["n_txt"] = hs.n.map(nc.n)
+        ch = alt.Chart(hs).mark_line(point=alt.OverlayMarkDef(size=40, filled=True, color=nc.TEAL), strokeWidth=2, color=nc.TEAL).encode(
+            x=alt.X("data:T", title=None, axis=alt.Axis(format="%d/%m", labelAngle=0, tickCount="day")),
+            y=alt.Y("n:Q", title=None, scale=alt.Scale(zero=False), axis=alt.Axis(format=",.0f", tickCount=4)),
+            tooltip=[alt.Tooltip("data:T", title="Arquivo", format="%d/%m/%Y"),
+                     alt.Tooltip("sit_matricula:N", title="Situação"), alt.Tooltip("n_txt:N", title="Matrículas")],
+        ).properties(width=330, height=120).facet(
+            facet=alt.Facet("painel:N", sort=list(paineis.values()), title=None,
+                            header=alt.Header(labelFontSize=12, labelFontWeight="bold", labelAnchor="start",
+                                              labelLimit=360, labelPadding=4)),
+            columns=3, spacing={"row": 16, "column": 28}).resolve_scale(y="independent")
+        nc.grafico(ch, "Evolução da quantidade de matrículas por situação a cada carga diária, um quadro por situação "
+                   "com escala própria", key="sb_sit")
     else:
         st.caption("Com mais cargas diárias, aqui aparecerá a evolução das situações (ex.: conclusões) dia a dia.")
 
