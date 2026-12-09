@@ -269,8 +269,18 @@ tracejada é a tendência.
 """,
     "geo_mapa_mun": f"**O que mostra:** penetração por município da UF escolhida. {_ALCANCE} A escala é limitada no percentil 97 para que poucos municípios pequenos com valores altos não escondam as diferenças.",
     "geo_oport": """
-**O que mostra:** municípios acima da população mínima escolhida, ordenados pelo **potencial**: quantos alunos a
-mais o município teria se atingisse a penetração média da sua UF. Bom ponto de partida para ações regionais.
+**O que mostra:** os municípios acima da população mínima escolhida com mais pessoas a alcançar, no período e nos
+filtros da barra lateral. **Por 100 mil** é a taxa do município (alunos ÷ população × 100 mil); **Inclusão de alunos**
+é um **número de pessoas**, não uma taxa.
+
+**Como é calculado:** inclusão de alunos = (média da UF − taxa do município) × população ÷ 100 mil. A média da UF
+aparece na legenda do mapa ao lado. Exemplo: com média de 931 em MG, um município de 349 mil habitantes com taxa
+de 623 precisaria de (931 − 623) × 349 mil ÷ 100 mil ≈ **1.074 alunos a mais** para chegar à média. Municípios
+já acima da média ficam com zero.
+
+**Como interpretar:** a ordem é pelo número de pessoas, por isso cidades grandes pouco abaixo da média podem vir
+antes de cidades pequenas muito abaixo dela: é onde uma ação de divulgação alcança mais gente. Para ver quem está
+mais distante da média em proporção, compare a coluna **Por 100 mil** ou use a tabela de todos os municípios.
 """,
     # ------------------------------------------------------------------ campanhas
     "cp_serie": """

@@ -22,11 +22,14 @@ SELECT count(*) FILTER (WHERE dia_matricula >= ?)                               
        count(DISTINCT codigo_pessoa) FILTER (WHERE dia_matricula < ?)               AS pes_ant,
        count(*) FILTER (WHERE ordem_pessoa = 1 AND dia_matricula >= ?)              AS novos,
        count(*) FILTER (WHERE ordem_pessoa = 1 AND dia_matricula < ?)               AS novos_ant,
-       count(DISTINCT cod_curso) FILTER (WHERE dia_matricula >= ?)                  AS cursos,
-       count(DISTINCT cod_curso) FILTER (WHERE dia_matricula < ?)                   AS cursos_ant,
+       count(DISTINCT codigo_pessoa) FILTER (WHERE concluiu AND dia_matricula >= ?) AS conc,
+       count(DISTINCT codigo_pessoa) FILTER (WHERE concluiu AND dia_matricula < ?)  AS conc_ant,
+       count(DISTINCT cod_ibge) FILTER (WHERE dia_matricula >= ?)                   AS munic,
+       count(DISTINCT cod_ibge) FILTER (WHERE dia_matricula < ?)                    AS munic_ant,
        avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA} AND dia_matricula >= ?)     AS tx,
        avg(concluiu::INT) FILTER (WHERE {nc.FINALIZADA} AND dia_matricula < ?)      AS tx_ant
-FROM matriculas {w}""", [f.inicio] * 10 + p)
+FROM matriculas {w}""", [f.inicio] * 12 + p)
+TOTAL_MUNICIPIOS = nc.q1("SELECT count(*) AS n FROM ibge_municipio").n
 
 w_atual, p_atual = f.where()
 semanal = nc.q(f"""SELECT date_trunc('week', dia_matricula) AS semana, count(*) AS n,
@@ -40,7 +43,12 @@ def delta(a, b):
     return None if v is None else nc.pct(v, sinal=True)
 
 
-with st.grid(5, gap="small"):
+with st.grid(6, gap="small"):
+    st.metric("Concluintes", nc.compacto(k.conc), delta(k.conc, k.conc_ant), delta_description=desc_ant, border=True,
+              height="stretch",
+              help="Pessoas distintas que concluíram ao menos um curso, entre as matrículas feitas no período. "
+                   "Matrículas recentes ainda podem estar em andamento: em períodos curtos ou recém-encerrados, o "
+                   "número tende a crescer nas próximas cargas e a variação fica subestimada.")
     st.metric("Matrículas", nc.compacto(k.mat), delta(k.mat, k.mat_ant), delta_description=desc_ant, border=True,
               chart_data=semanal.n.tolist()[-52:], chart_type="area", height="stretch",
               help="Inscrições feitas no período (uma pessoa pode ter várias).")
@@ -50,11 +58,14 @@ with st.grid(5, gap="small"):
     st.metric("Novos alunos", nc.compacto(k.novos), delta(k.novos, k.novos_ant), delta_description=desc_ant,
               border=True, chart_data=semanal.novos.tolist()[-52:], chart_type="area", height="stretch",
               help="Pessoas cuja primeira matrícula na Escola Virtual.Gov ocorreu no período.")
-    st.metric("Cursos procurados", nc.n(k.cursos), delta(k.cursos, k.cursos_ant), delta_description=desc_ant,
-              border=True, height="stretch", help="Cursos com ao menos uma matrícula no período.")
     tx_delta = None if pd.isna(k.tx) or pd.isna(k.tx_ant) else f"{(k.tx - k.tx_ant) * 100:+.1f}".replace(".", ",") + " p.p."
     st.metric("Taxa de conclusão", nc.pct(k.tx), tx_delta, delta_description=desc_ant, border=True, height="stretch",
               help="Concluídas ÷ matrículas já encerradas (exclui as em andamento) das inscrições feitas no período.")
+    munic_delta = None if not k.munic_ant else f"{int(k.munic - k.munic_ant):+d} municípios"
+    st.metric("Municípios alcançados", nc.n(k.munic), munic_delta, delta_description=desc_ant, border=True,
+              height="stretch",
+              help=f"Municípios com ao menos um aluno no período (residência informada), de {nc.n(TOTAL_MUNICIPIOS)} "
+                   f"no Brasil ({nc.pct(k.munic / TOTAL_MUNICIPIOS) if TOTAL_MUNICIPIOS else '–'}).")
 
 # ----------------------------------------------------------------------------- YoY / MoM
 nc.bloco_comparacoes(f, "vg")

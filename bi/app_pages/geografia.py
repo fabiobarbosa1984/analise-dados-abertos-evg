@@ -273,8 +273,10 @@ with b, st.container(border=True, height="stretch"):
                                 "populacao": st.column_config.NumberColumn("População", format="localized"),
                                 "pes": st.column_config.NumberColumn("Alunos", format="localized"),
                                 "pen": st.column_config.NumberColumn("Por 100 mil", format="%.0f"),
-                                "potencial": st.column_config.NumberColumn("Potencial", format="localized",
-                                                                           help="Alunos a mais se o município atingisse a média da UF.")})
+                                "potencial": st.column_config.NumberColumn(
+                                    "Inclusão de alunos", format="localized",
+                                    help="Pessoas a mais (número absoluto, não taxa) para o município chegar à média "
+                                         "de alunos por 100 mil hab. da UF.")})
     nc.explicar("geo_oport")
 
 with st.expander(f"Todos os municípios de {sel}"):

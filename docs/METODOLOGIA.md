@@ -26,6 +26,8 @@ resumida, aparecem no botão **Como ler** de cada gráfico (texto em `bi/explica
 | Concluídas | Matrículas do período cuja situação atual é "Concluída" |
 | Taxa de conclusão | Concluídas ÷ matrículas **encerradas** (concluídas + desistentes + reprovadas + trancadas). As em andamento ficam fora, porque ainda podem terminar de qualquer jeito |
 | Cursos procurados | Cursos com ao menos uma matrícula no período |
+| Concluintes | Pessoas distintas com ao menos uma matrícula do período já concluída (cresce nas cargas seguintes enquanto houver matrículas em andamento) |
+| Municípios alcançados | Municípios (código IBGE da residência informada) com ao menos um aluno no período |
 
 > A taxa de conclusão de inscrições recentes tende a mudar, pois parte das turmas ainda está aberta.
 
@@ -187,7 +189,7 @@ sem filtros; **oportunidades** usam o período e os filtros da barra lateral, sa
 | Conclusão baixa | cursos com ≥ 100 matrículas encerradas, no quartil superior de volume (e ≥ 200) e no inferior de conclusão; ganho = conclusões a mais se chegassem à média | alta se ≥ 3 cursos |
 | Equidade | conclusão de mulheres − homens e de pretos/pardos − brancos ≤ −3 p.p. | alta se ≤ −5 p.p. |
 | Estados com baixa penetração | alunos por 100 mil hab. < 70% da média nacional | alta se ≥ 3 UFs |
-| Municípios grandes | ≥ 50 mil hab. e penetração < 50% da média da UF; potencial = alunos a mais na média da UF | média |
+| Municípios grandes | ≥ 50 mil hab. e penetração < 50% da média da UF; potencial = alunos a mais na média da UF (na página Geografia, coluna "Inclusão de alunos") | média |
 | Quedas | cursos com ≥ 500 matrículas no ano anterior e YoY ≤ −30%; conteudistas com ≥ 2 mil e YoY ≤ −20% | média |
 | Retenção | novos alunos de 12 a 24 meses atrás que fizeram um 2º curso em até 12 meses (toda a plataforma) | média se < 35%; ok se ≥ 50% |
 | Avaliação | cursos com ≥ 50 avaliações e nota < min(4,5; mediana − 0,3) | média se > 5 mil matrículas |

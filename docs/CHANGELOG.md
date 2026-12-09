@@ -3,6 +3,18 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.12.0] - 2026-12-09
+
+### Adicionado
+- **Visão geral**: indicadores **Concluintes** (pessoas distintas que concluíram ao menos um curso, entre as
+  matrículas do período) e **Municípios alcançados** (municípios com ao menos um aluno, com a variação em número de
+  municípios e o percentual do país na ajuda). Concluintes passa a ser o primeiro indicador da linha.
+
+### Alterado
+- **Visão geral**: sai o indicador "Cursos procurados" (continua no Sumário).
+- **Geografia e alcance**: na tabela de oportunidades por município, a coluna "Potencial" passa a "Inclusão de
+  alunos", e o "Como ler" explica que é um número de pessoas (não taxa), com a fórmula e um exemplo.
+
 ## [1.11.1] - 2026-12-08
 
 ### Corrigido

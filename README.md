@@ -17,7 +17,7 @@ com dados do **IBGE**. Atualiza-se sozinho todos os dias e responde a perguntas 
 | Página | Destaques |
 |---|---|
 | **Sumário executivo** | Resultados com comparação dupla (período anterior e ano anterior), YoY e MoM, destaques escritos automaticamente, quadro comparativo exportável, top cursos e eixos, penetração territorial (UF, capitais × interior, renda do município), gênero e raça/cor |
-| **Visão geral** | KPIs com minigráficos, comparações YoY e MoM, evolução comparada ao ano anterior, novos × recorrentes, horários de inscrição |
+| **Visão geral** | KPIs (concluintes, matrículas, pessoas, novos alunos, taxa de conclusão, municípios alcançados) com minigráficos, comparações YoY e MoM, evolução comparada ao ano anterior, novos × recorrentes, horários de inscrição |
 | **Tendências e destaques** | Itens acima/abaixo da média histórica com teste estatístico, mapa de momento, os 10 cursos mais procurados ao longo do tempo (pequenos múltiplos ou mapa de calor), quem subiu/caiu no ranking, alertas |
 | **Ranking de cursos** | Ranking completo com YoY e MoM, concentração (Pareto), catálogo (eixos, ano de lançamento, avaliação × conclusão, cursos sem procura) e atalho para a análise de cada curso |
 | **Análise de curso** | Tudo sobre um curso: ficha (lançamento, catálogo, inscrições), posição no ranking, YoY e MoM, evolução de matrículas e conclusão desde o lançamento, meses e dias de maior e menor procura, sazonalidade, horários, público e conclusão por grupo comparados à plataforma, mapa por UF, cursos feitos antes e depois, turmas |
