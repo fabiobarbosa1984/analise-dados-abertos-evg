@@ -102,6 +102,41 @@ def test_perfil_com_servidores_cabe_acima_do_rodape(monkeypatch):
     assert posicoes["Servidores públicos"] < posicoes["Executivo Federal"] < rodape - 12
 
 
+def _lista(n: int, nome_longo: bool = False) -> pd.DataFrame:
+    nome = "Curso com um nome bem comprido para ocupar duas linhas na coluna da tabela de cursos {}" if nome_longo         else "Curso {}"
+    return pd.DataFrame({
+        "curso": [nome.format(i) for i in range(n)],
+        "data": [dt.date(2024, 1, 1 + i % 28) for i in range(n)],
+        "data_origem": ["lançamento" if i % 3 else "1ª matrícula" for i in range(n)],
+        "concluintes": list(range(n * 10, 0, -10)),
+        "posicao": pd.array([i + 1 if i < n - 1 else None for i in range(n)], dtype="Int64"),
+        "nota": [4.5 if i % 2 else float("nan") for i in range(n)], "avaliacoes": [10] * n})
+
+
+def test_tabela_de_cursos_em_paginas_extras(monkeypatch):
+    """A tabela de cursos vai para as páginas seguintes, com o cabeçalho repetido e nada sobre o rodapé."""
+    assert _paginas(rc.pdf_conteudista(_dados(cursos_lista=_lista(5), total_cursos_escola=1113))) == 2
+    posicoes = []
+    original = rc._Pagina.txt
+
+    def txt(self, x, y, texto, *args, **kw):
+        posicoes.append((texto, y))
+        return original(self, x, y, texto, *args, **kw)
+
+    monkeypatch.setattr(rc._Pagina, "txt", txt)
+    pdf = rc.pdf_conteudista(_dados(cursos_lista=_lista(120, nome_longo=True), total_cursos_escola=1113,
+                                    cursos_omitidos=7))
+    assert _paginas(pdf) >= 4
+    assert sum(1 for s, _ in posicoes if s == "CURSO") == _paginas(pdf) - 1      # cabeçalho em toda página da tabela
+    rodape = min(y for s, y in posicoes if str(s).startswith("Gerado em"))
+    assert all(y < rodape - 8 for s, y in posicoes if str(s).endswith("º"))      # posições acima do rodapé
+
+
+def test_tabela_de_cursos_vazia_mantem_uma_pagina():
+    vazia = pd.DataFrame(columns=["curso", "data", "data_origem", "concluintes", "posicao", "nota", "avaliacoes"])
+    assert _paginas(rc.pdf_conteudista(_dados(cursos_lista=vazia, total_cursos_escola=0))) == 1
+
+
 def test_pdf_com_dados_vazios_nao_quebra():
     pdf = rc.pdf_conteudista(_dados(mensal=pd.DataFrame(columns=["m", "n"]), cursos_tab=pd.DataFrame(columns=["curso", "mat"]),
                                     uf=pd.DataFrame(columns=["cod_uf", "uf", "alcance"]), yoy=float("nan"),
@@ -126,7 +161,7 @@ def test_botao_exportar_gera_pdf(base, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     (nome, pdf), = gerados.items()
     assert nome.startswith("EVG_parceiro_conteudista_") and nome.endswith(".pdf")
-    assert pdf.startswith(b"%PDF") and _paginas(pdf) == 1
+    assert pdf.startswith(b"%PDF") and _paginas(pdf) >= 2      # resumo + tabela de cursos do parceiro
 
 
 @pytest.mark.parametrize("arquivo", ["malha_uf.json"])

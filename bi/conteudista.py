@@ -60,3 +60,45 @@ def avaliacao_media(cursos: pd.DataFrame) -> dict:
     total = float(pesos.sum())
     media = float((c.avaliacao_media * pesos).sum() / total) if total > 0 else float("nan")
     return {"media": media, "avaliacoes": int(total), "cursos": int(len(c))}
+
+
+def lista_de_cursos(cursos: pd.DataFrame, concluintes_escola: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
+    """
+    Todos os cursos de um parceiro conteudista, para a tabela do fim do PDF.
+
+    ``cursos``: cursos do parceiro (``cod_curso``, ``nome_curso``, ``data_lancamento``, ``primeira_matricula``,
+    ``avaliacao_media``, ``avaliacoes`` e, opcional, ``no_catalogo``). ``concluintes_escola``: todos os cursos da
+    Escola com matrícula no recorte (``cod_curso``, ``concluintes`` = pessoas distintas que concluíram).
+
+    Cursos antigos (fora do catálogo atual e sem matrícula no recorte) ficam de fora: são cursos encerrados, que só
+    alongariam a tabela com zeros. Devolve ``(tabela, cursos_na_escola, cursos_omitidos)``. A tabela tem ``curso``, ``data`` (lançamento do catálogo; sem ele, a
+    1ª matrícula), ``data_origem`` (``"lançamento"``, ``"1ª matrícula"`` ou nulo sem nenhuma das duas),``concluintes``, ``posicao`` (lugar
+    entre os cursos da Escola por concluintes; empates dividem o lugar; vazio sem concluintes), ``nota`` e
+    ``avaliacoes``; em ordem de concluintes e, no empate, de nome.
+    """
+    colunas = ["curso", "data", "data_origem", "concluintes", "posicao", "nota", "avaliacoes"]
+    esc = concluintes_escola[["cod_curso", "concluintes"]].copy()
+    esc["concluintes"] = esc.concluintes.fillna(0).astype(int)
+    com = esc.concluintes > 0
+    esc["posicao"] = pd.Series(pd.NA, index=esc.index, dtype="Int64")
+    esc.loc[com, "posicao"] = esc.loc[com, "concluintes"].rank(method="min", ascending=False).astype("Int64")
+    omitidos = 0
+    if "no_catalogo" in cursos.columns and not cursos.empty:
+        manter = cursos.no_catalogo.fillna(False).astype(bool) | cursos.cod_curso.isin(esc.cod_curso)
+        omitidos = int((~manter).sum())
+        cursos = cursos[manter]
+    if cursos.empty:
+        return pd.DataFrame(columns=colunas), len(esc), omitidos
+    t = cursos.merge(esc, on="cod_curso", how="left")
+    t["concluintes"] = t.concluintes.fillna(0).astype(int)
+    vazia = pd.Series(pd.NaT, index=t.index)
+    lanc = pd.to_datetime(t.get("data_lancamento", vazia), errors="coerce")
+    prim = pd.to_datetime(t.get("primeira_matricula", vazia), errors="coerce")
+    t["data"] = lanc.fillna(prim).dt.date
+    t["data_origem"] = np.where(lanc.notna(), "lançamento", np.where(prim.notna(), "1ª matrícula", None))
+    t["curso"] = t.nome_curso
+    t["nota"] = pd.to_numeric(t.get("avaliacao_media", pd.Series(np.nan, index=t.index)), errors="coerce")
+    t["avaliacoes"] = pd.to_numeric(t.get("avaliacoes", pd.Series(np.nan, index=t.index)), errors="coerce").fillna(0).astype(int)
+    t.loc[t.avaliacoes == 0, "nota"] = np.nan       # nota sem avaliação não é nota
+    t = t.sort_values(["concluintes", "curso"], ascending=[False, True]).reset_index(drop=True)
+    return t[colunas], len(esc), omitidos

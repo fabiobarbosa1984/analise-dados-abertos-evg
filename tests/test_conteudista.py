@@ -51,3 +51,39 @@ def test_avaliacao_media_pondera_por_avaliacoes_e_conta_curso_uma_vez():
 def test_avaliacao_media_sem_notas_e_vazia():
     r = ct.avaliacao_media(pd.DataFrame({"id_catalogo": [1], "avaliacao_media": [np.nan], "avaliacoes": [0]}))
     assert math.isnan(r["media"]) and r["avaliacoes"] == 0 and r["cursos"] == 0
+
+
+def test_lista_de_cursos_posicao_e_datas():
+    escola = pd.DataFrame({"cod_curso": ["a", "b", "c", "d", "e"], "concluintes": [500, 300, 300, 10, 0]})
+    cursos = pd.DataFrame({
+        "cod_curso": ["b", "c", "e", "z"],
+        "nome_curso": ["Curso B", "Curso C", "Curso E", "Curso Z"],
+        "data_lancamento": [pd.Timestamp("2024-03-01"), None, None, None],
+        "primeira_matricula": [pd.Timestamp("2024-03-05"), pd.Timestamp("2022-01-10"), pd.Timestamp("2026-11-01"), None],
+        "avaliacao_media": [4.8, 0.0, np.nan, np.nan], "avaliacoes": [120, 0, 0, np.nan]})
+    t, total, omitidos = ct.lista_de_cursos(cursos, escola)
+    assert total == 5 and omitidos == 0
+    assert t.curso.tolist() == ["Curso B", "Curso C", "Curso E", "Curso Z"]
+    # empate em 300: os dois ficam em 2º; sem concluintes, sem posição
+    assert t.posicao.iloc[0] == 2 and t.posicao.iloc[1] == 2 and pd.isna(t.posicao.iloc[2])
+    assert t.concluintes.tolist() == [300, 300, 0, 0]
+    assert t.data_origem.tolist()[:3] == ["lançamento", "1ª matrícula", "1ª matrícula"] and pd.isna(t.data_origem.iloc[3])
+    assert str(t.data.iloc[0]) == "2024-03-01" and str(t.data.iloc[1]) == "2022-01-10"
+    # nota 0 com 0 avaliações não é nota
+    assert t.nota.iloc[0] == 4.8 and pd.isna(t.nota.iloc[1])
+
+
+def test_lista_de_cursos_vazia():
+    t, total, omitidos = ct.lista_de_cursos(pd.DataFrame(columns=["cod_curso", "nome_curso"]),
+                                            pd.DataFrame({"cod_curso": ["a"], "concluintes": [3]}))
+    assert t.empty and total == 1 and omitidos == 0
+
+
+def test_lista_de_cursos_omite_antigos_fora_do_catalogo():
+    """Curso fora do catálogo e sem matrícula no recorte sai; no catálogo ou com matrícula, fica."""
+    escola = pd.DataFrame({"cod_curso": ["a", "b"], "concluintes": [5, 0]})
+    cursos = pd.DataFrame({"cod_curso": ["a", "b", "c", "d"], "nome_curso": ["A", "B", "C", "D"],
+                           "no_catalogo": [False, False, True, False],
+                           "primeira_matricula": pd.to_datetime(["2020-01-01"] * 4)})
+    t, _, omitidos = ct.lista_de_cursos(cursos, escola)
+    assert sorted(t.curso) == ["A", "B", "C"] and omitidos == 1

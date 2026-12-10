@@ -30,7 +30,7 @@ contêiner Docker (que faz a carga diária); o desenvolvimento é local, em Wind
 | Lint | `.venv/Scripts/python.exe -m ruff check bi tests scripts` |
 | Testes (base sintética, ~3,5 min, ~300 testes) | `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` |
 | Páginas na base **real** (erros, tempo, PNG dos gráficos) | `.venv/Scripts/python.exe scripts/verificar_paginas.py [pagina ...] [--graficos]` |
-| Segurança (análise estática; 108 B608 de confiança baixa já triados) | `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` |
+| Segurança (análise estática; 109 B608 de confiança baixa já triados) | `.venv/Scripts/python.exe -m bandit -q -c pyproject.toml -r bi scripts` |
 | Vulnerabilidades nas dependências da imagem | `.venv/Scripts/python.exe -m pip_audit --strict --require-hashes -r docker/requirements.lock` |
 | Contêiner único (http://127.0.0.1:8501; a implantação é **um** contêiner só, por simplicidade) | `docker compose up -d --build` / `docker compose down` |
 

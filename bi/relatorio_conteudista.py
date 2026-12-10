@@ -1,5 +1,6 @@
 """
-Relatório em PDF (uma página A4) da contribuição de um parceiro conteudista, para enviar a ele.
+Relatório em PDF da contribuição de um parceiro conteudista, para enviar a ele: uma página A4 de resumo e, no fim,
+a tabela com todos os cursos do parceiro (lançamento, concluintes, posição na Escola e nota).
 
 Função pura: recebe os números já calculados pela página Parceiros Conteudistas (dicionário descrito em
 :func:`pdf_conteudista`) e devolve os bytes do PDF. Tudo é desenhado em vetor com o ``reportlab`` (textos,
@@ -152,6 +153,8 @@ class _Pagina:
         c.setFont(fonte, tam)
         s = texto(s)
         if espaco:            # espaçamento entre letras isolado: não pode vazar para os textos seguintes
+            largura = stringWidth(s, fonte, tam) + espaco * max(len(s) - 1, 0)
+            x -= {"left": 0, "right": largura, "center": largura / 2}[alinha]
             c.saveState()
             obj = c.beginText()
             obj.setTextOrigin(x, H - topo)
@@ -439,6 +442,98 @@ def _rodape(p: _Pagina, d: dict) -> None:
     p.txt(M, topo + 19, encurtar(linha2, LARG, FONTE, 6.3), 6.3, FONTE, TINTA_3)
 
 
+# ----------------------------------------------------------------------------- tabela de cursos (páginas finais)
+#: colunas da tabela: (título, largura, alinhamento); a do curso ocupa o resto da largura
+_COLS_CURSOS = [("Lançamento", 62, "left"), ("Concluintes", 62, "right"), ("Posição na Escola", 90, "right"),
+                ("Nota", 40, "right")]
+_LIMITE_TABELA = H - 66      # a última linha termina acima das notas e do rodapé
+
+
+def _topo_cursos(p: _Pagina, d: dict, continuacao: bool) -> float:
+    p.ret(0, 0, W, 5, TEAL)
+    p.txt(M, 34, "ESCOLA VIRTUAL.GOV  ·  RELATÓRIO DE CONTRIBUIÇÃO DO PARCEIRO CONTEUDISTA", 7, NEGRITO, TEAL, espaco=0.8)
+    p.txt(M, 54, encurtar(d["nome"], LARG, NEGRITO, 13), 13, NEGRITO, TINTA)
+    titulo = "Cursos do parceiro conteudista" + (" (continuação)" if continuacao else "")
+    p.titulo_secao(M, 78, titulo, "" if continuacao else f"concluintes e posição no período {d.get('periodo_txt', '')}")
+    return 92
+
+
+def _cabecalho_tabela(p: _Pagina, y: float, larg_curso: float, total: int | None) -> float:
+    p.txt(M, y + 8, "CURSO", 6.5, NEGRITO, TINTA_2, espaco=0.4)
+    x = M + larg_curso
+    for titulo, larg, alinha in _COLS_CURSOS:
+        rot = titulo.upper()
+        p.txt(x + larg if alinha == "right" else x, y + 8, rot, 6.5, NEGRITO, TINTA_2, alinha, espaco=0.4)
+        x += larg
+    if total:
+        p.txt(W - M - _COLS_CURSOS[-1][1], y + 16, f"entre {fmt_n(total)} cursos", 6, FONTE, TINTA_3, "right")
+    y += 20 if total else 13
+    p.fio(M, y, W - M, TINTA_3, 0.6)
+    return y
+
+
+def _notas_tabela(d: dict, tem_estimada: bool) -> str:
+    total = d.get("total_cursos_escola")
+    notas = ("<b>Concluintes:</b> pessoas que concluíram o curso, entre as matrículas feitas no período e nos filtros do "
+             "relatório. <b>Posição na Escola:</b> lugar do curso entre "
+             + (f"os {fmt_n(total)} cursos" if total else "os cursos") +
+             " da Escola com matrícula no mesmo recorte, pelo número de concluintes (empates dividem a posição). "
+             "<b>Nota:</b> média das avaliações dos alunos (1 a 5), do catálogo; — = sem avaliações.")
+    if tem_estimada:
+        notas += " <b>*</b> Sem data de lançamento no catálogo: data da 1ª matrícula no curso."
+    omitidos = d.get("cursos_omitidos") or 0
+    if omitidos:
+        notas += (f" Não aparecem {fmt_n(omitidos)} {'curso antigo' if omitidos == 1 else 'cursos antigos'}, fora do "
+                  "catálogo atual e sem matrícula no período.")
+    return notas
+
+
+def _paginas_cursos(c: canvas.Canvas, d: dict) -> None:
+    """Tabela com todos os cursos do parceiro, em quantas páginas forem precisas (cabeçalho repetido)."""
+    t = d.get("cursos_lista")
+    if t is None or t.empty:
+        return
+    larg_curso = LARG - sum(larg for _, larg, _ in _COLS_CURSOS)
+    estilo = ParagraphStyle("c", fontName=FONTE, fontSize=7.5, leading=9, textColor=TINTA)
+    tem_estimada = bool((t.data_origem == "1ª matrícula").any())
+    p = _Pagina(c)
+    y = _cabecalho_tabela(p, _topo_cursos(p, d, False), larg_curso, d.get("total_cursos_escola"))
+    for i, (_, r) in enumerate(t.iterrows()):
+        par = Paragraph(escapar(r.curso), estilo)
+        _, alt = par.wrap(larg_curso - 12, H)
+        h = max(alt + 7, 15)
+        if y + h > _LIMITE_TABELA:
+            _rodape(p, d)
+            c.showPage()
+            p = _Pagina(c)
+            y = _cabecalho_tabela(p, _topo_cursos(p, d, True), larg_curso, d.get("total_cursos_escola"))
+        if i % 2 == 0:
+            p.ret(M, y, LARG, h, TEAL_FUNDO)
+        par.drawOn(c, M + 4, H - y - 3.5 - alt)
+        meio = y + h / 2 + 2.6
+        data = "—" if _vazio(r.data) else f"{pd.Timestamp(r.data):%d/%m/%Y}" + ("*" if r.data_origem == "1ª matrícula" else "")
+        valores = [data, fmt_n(r.concluintes), "—" if _vazio(r.posicao) else f"{int(r.posicao)}º",
+                   "—" if _vazio(r.nota) else fmt_n(r.nota, 2)]
+        x = M + larg_curso
+        for (_, larg, alinha), v in zip(_COLS_CURSOS, valores, strict=True):
+            negrito = alinha == "right" and v != "—"
+            p.txt(x + larg if alinha == "right" else x, meio, v, 7.5, NEGRITO if negrito else FONTE,
+                  TINTA if v != "—" else TINTA_3, alinha)
+            x += larg
+        y += h
+    p.fio(M, y, W - M, LINHA, 0.5)
+    notas = _notas_tabela(d, tem_estimada)
+    _, alt_notas = Paragraph(notas, ParagraphStyle("n", fontName=FONTE, fontSize=6.5, leading=8.4)).wrap(LARG, H)
+    if y + 8 + alt_notas > H - 46:          # as notas não cabem acima do rodapé: vão para a página seguinte
+        _rodape(p, d)
+        c.showPage()
+        p = _Pagina(c)
+        y = _topo_cursos(p, d, True)
+    p.paragrafo(M, y + 8, LARG, notas, tam=6.5, entrelinha=8.4, cor=TINTA_3)
+    _rodape(p, d)
+    c.showPage()
+
+
 # ----------------------------------------------------------------------------- entrada
 def nome_arquivo(nome: str, data) -> str:
     """``EVG_parceiro_conteudista_<nome-sem-acento>_<aaaa-mm-dd>.pdf``, seguro para qualquer sistema de arquivos."""
@@ -450,14 +545,16 @@ def nome_arquivo(nome: str, data) -> str:
 
 def pdf_conteudista(d: dict) -> bytes:
     """
-    Gera o PDF de uma página. Chaves de ``d`` (ausentes ou vazias viram "—"):
+    Gera o PDF: uma página de resumo e, se houver ``cursos_lista``, a tabela de cursos. Chaves de ``d`` (ausentes ou vazias viram "—"):
 
     nome, periodo_txt, filtros_txt, gerado_em (datetime), ultimo_dia (date);
     mat, share, pos, total_conteudistas, pessoas, pct_novos, conclusoes, tx_conc, tx_conc_plat, municipios,
     cursos, yoy; mensal (DataFrame ``m``, ``n``: 24 meses); cursos_tab (DataFrame ``curso``, ``mat``, em ordem);
     uf (DataFrame ``cod_uf``, ``uf``, ``alcance``) e malha (GeoJSON das UFs do IBGE);
     perfil (lista de ``(rótulo, fração do parceiro conteudista, fração da Escola)``);
-    historico (dict ``estreia``, ``mat``, ``pessoas``, ``conclusoes``).
+    historico (dict ``estreia``, ``mat``, ``pessoas``, ``conclusoes``);
+    cursos_lista (DataFrame de :func:`conteudista.lista_de_cursos`), total_cursos_escola e cursos_omitidos: tabela
+    com os cursos do parceiro nas páginas seguintes (sem ela, o PDF tem uma página só).
     """
     buf = BytesIO()
     c = canvas.Canvas(buf, pagesize=A4, pageCompression=1)
@@ -483,5 +580,6 @@ def pdf_conteudista(d: dict) -> bytes:
     _historico(p, M + col + 24, y_baixo - 10, col, 96, d)
     _rodape(p, d)
     c.showPage()
+    _paginas_cursos(c, d)
     c.save()
     return buf.getvalue()

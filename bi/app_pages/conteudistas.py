@@ -529,12 +529,28 @@ dados_pdf = {
 }
 
 
+def _cursos_do_parceiro() -> tuple[pd.DataFrame, int, int]:
+    """Todos os cursos do parceiro, com concluintes no recorte e a posição entre todos os cursos da Escola (para
+    comparar com a Escola inteira, ignora os filtros de conteúdo: parceiro, curso, temática e eixo)."""
+    wt, pt = f.where(ignorar=("conteudistas", "cursos", "tematicas", "eixos"))
+    escola = nc.q(f"""SELECT cod_curso, count(DISTINCT codigo_pessoa) FILTER (WHERE concluiu) AS concluintes
+                      FROM matriculas {wt} GROUP BY 1""", pt)
+    proprios = cat_info[cat_info.conteudista.fillna("(sem conteudista)") == sel]
+    proprios = proprios.reindex(columns=["cod_curso", "nome_curso", "data_lancamento", "primeira_matricula",
+                                         "avaliacao_media", "avaliacoes", "no_catalogo"])
+    return cnt.lista_de_cursos(proprios, escola)
+
+
 def _gerar_pdf(dados=dados_pdf) -> bytes:
-    return rel.pdf_conteudista({**dados, "gerado_em": dt.datetime.now()})
+    lista, total, omitidos = _cursos_do_parceiro()
+    return rel.pdf_conteudista({**dados, "gerado_em": dt.datetime.now(), "cursos_lista": lista,
+                                "total_cursos_escola": total, "cursos_omitidos": omitidos})
 
 
 c_pdf.download_button("Exportar PDF", _gerar_pdf, file_name=rel.nome_arquivo(sel, ultimo), mime="application/pdf",
                       icon=":material/picture_as_pdf:", key="ct_pdf", width="stretch", on_click="ignore",
-                      help="Relatório de uma página para enviar ao parceiro conteudista: principais números do período, "
-                           "evolução mensal, cursos, alcance por UF, perfil dos alunos e trajetória na Escola. "
+                      help="Relatório para enviar ao parceiro conteudista: uma página com os principais números do período, "
+                           "evolução mensal, cursos, alcance por UF, perfil dos alunos e trajetória na Escola e, no "
+                           "fim, a tabela de todos os cursos do parceiro (lançamento, concluintes, posição na Escola "
+                           "e nota). "
                            "Respeita os filtros da barra lateral (listados no rodapé).")

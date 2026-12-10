@@ -124,7 +124,8 @@ O nome original de cada matrícula fica na coluna `conteudista_original`.
 
 ### Relatório em PDF do conteudista
 
-Botão **Exportar PDF** no detalhe do conteudista. Uma página A4, para enviar ao parceiro; respeita todos os filtros
+Botão **Exportar PDF** no detalhe do conteudista. Uma página A4 de resumo e, no fim, a tabela de cursos, para
+enviar ao parceiro; respeita todos os filtros
 da barra lateral (listados no rodapé, com a data de geração e a fonte: Portal Em Números - Dados Abertos).
 
 - **Frase de abertura**: matrículas, fatia do total da Escola no recorte, pessoas, municípios e conclusões. A
@@ -141,6 +142,16 @@ da barra lateral (listados no rodapé, com a data de geração e a fonte: Portal
   menor PIB per capita, frente à média da Escola no mesmo recorte.
 - **Trajetória**: matrículas, pessoas e conclusões desde a primeira matrícula, sem o filtro de período (os demais
   filtros valem).
+- **Cursos do parceiro conteudista** (páginas seguintes): todos os cursos do parceiro no catálogo atual ou com
+  matrícula no período, em ordem de concluintes.
+  - **Lançamento**: data do catálogo; sem ela, a da 1ª matrícula (marcada com *). O catálogo e a API pública não
+    informam data de atualização.
+  - **Concluintes**: pessoas distintas que concluíram o curso, entre as matrículas do período e dos filtros.
+  - **Posição na Escola**: lugar do curso entre todos os cursos da Escola com matrícula no mesmo recorte, pelo
+    número de concluintes; os filtros de conteúdo (parceiro, curso, temática, eixo) não valem aqui, para comparar
+    com a Escola inteira. Empates dividem a posição; sem concluintes, sem posição.
+  - **Nota**: média das avaliações dos alunos no catálogo (1 a 5); sem avaliações, "—".
+  - Cursos antigos, fora do catálogo e sem matrícula no período, ficam de fora; a nota da tabela informa quantos.
 
 ## Esplanada (Executivo Federal)
 

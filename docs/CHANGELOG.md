@@ -3,6 +3,19 @@
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.13.0] - 2026-12-10
+
+### Adicionado
+- **PDF do parceiro conteudista**: depois da página de resumo, uma **tabela com os cursos do parceiro**: data de
+  lançamento (do catálogo; sem ela, a data da 1ª matrícula, marcada com *), **concluintes** no período, **posição na
+  Escola** pelo número de concluintes (entre todos os cursos com matrícula no mesmo recorte, ignorando os filtros de
+  conteúdo) e **nota** média dos alunos. Ocupa quantas páginas forem precisas, com o cabeçalho repetido. Cursos
+  antigos, fora do catálogo atual e sem matrícula no período, ficam de fora (a nota da tabela diz quantos).
+  Cálculo em `conteudista.lista_de_cursos`, com testes.
+
+### Corrigido
+- PDF: textos com espaçamento entre letras ignoravam o alinhamento à direita ou ao centro.
+
 ## [1.12.0] - 2026-12-09
 
 ### Adicionado
